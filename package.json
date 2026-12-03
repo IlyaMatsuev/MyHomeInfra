@@ -1,0 +1,17 @@
+{
+  "name": "my-home-infra",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The repository containing the infrastructure for the MyHome projects ecosystem.",
+  "scripts": {
+  },
+  "author": {
+    "name": "Ilya Matsuev",
+    "email": "ilya.matsuev.business@proton.me",
+    "url": "https://github.com/IlyaMatsuev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/IlyaMatsuev/MyHomeInfra"
+  }
+}

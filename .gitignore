@@ -1,0 +1,27 @@
+# IDE
+**/.idea/
+
+# Dependencies
+**/node_modules/
+
+# Build
+**/build/
+**/dist/
+out/
+target/
+
+# System Files
+.DS_Store
+*.db
+*.ini
+
+# Logs
+*.log
+
+# Secrets
+.env
+
+# Others
+tmp/
+**/tsconfig*.json
+**/*.tsbuildinfo
