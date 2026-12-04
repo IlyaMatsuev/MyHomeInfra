@@ -28,6 +28,10 @@
       - unattended-upgrades
       # To make sure the clock is correct, TLS certs depend on it
       - systemd-timesyncd
+      # For banning IPs after failed SSH logins, configured by the ssh role
+      - fail2ban
+      # For fail2ban to read sshd's logs from journald
+      - python3-systemd
 
 # Not on ARM test VMs or AMD machines
 - name: Install Intel microcode
