@@ -1,0 +1,93 @@
+- name: Use the Debian mirrors instead of the install media
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list
+    content: |
+      deb http://deb.debian.org/debian {{ ansible_facts.distribution_release }} main non-free-firmware
+      deb http://deb.debian.org/debian {{ ansible_facts.distribution_release }}-updates main non-free-firmware
+      deb http://security.debian.org/debian-security {{ ansible_facts.distribution_release }}-security main non-free-firmware
+    backup: true
+
+- name: Upgrade all packages
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+
+- name: Install tools
+  ansible.builtin.apt:
+    name:
+      - git
+      - curl
+      - jq
+      - openssl
+      - cron
+      # For rotating logs
+      - logrotate
+      # For keeping arp map up to date
+      - arp-scan
+      # For automatic security updates
+      - unattended-upgrades
+      # To make sure the clock is correct, TLS certs depend on it
+      - systemd-timesyncd
+
+# Not on ARM test VMs or AMD machines
+- name: Install Intel microcode
+  ansible.builtin.apt:
+    name: intel-microcode
+  when: "'GenuineIntel' in ansible_facts.processor"
+
+- name: Turn on automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Install Docker
+  ansible.builtin.shell:
+    cmd: curl -fsSL https://get.docker.com | sh
+    executable: /bin/bash
+    creates: /usr/bin/docker
+
+- name: Let the user run Docker without sudo
+  ansible.builtin.user:
+    name: "{{ ansible_facts.env.SUDO_USER }}"
+    groups: docker
+    append: true
+
+# Instead of a reboot: later roles run docker as the user in the same run
+- name: Reconnect so the docker group applies
+  ansible.builtin.meta: reset_connection
+
+- name: Install nvm
+  ansible.builtin.shell:
+    cmd: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash
+    executable: /bin/bash
+    creates: ~/.nvm/nvm.sh
+  become: false
+
+# nvm install sets the default only when there's none yet (the current server's is lts/*)
+- name: Install Node {{ node_version }} and make it the default
+  ansible.builtin.shell:
+    cmd: . ~/.nvm/nvm.sh && nvm install {{ node_version | quote }} && nvm alias default {{ node_version | quote }}
+    executable: /bin/bash
+  become: false
+  register: node
+  changed_when: "'is already installed' not in node.stdout + node.stderr"
+
+- name: Create .npmrc
+  ansible.builtin.copy:
+    dest: ~/.npmrc
+    content: |
+      min-release-age=10
+      allow-git=none
+  become: false
+
+- name: Read the npm + node version
+  ansible.builtin.shell:
+    cmd: . ~/.nvm/nvm.sh && npm --version && node --version
+    executable: /bin/bash
+  become: false
+  changed_when: false
+  # Skip in --check mode since it wouldn't be installed on a fresh server
+  when: not ansible_check_mode
+

@@ -1,0 +1,27 @@
+# Ansible requires python on the managed nodes
+- name: Bootstrap Python
+  hosts: homelab
+  gather_facts: false
+  become: true
+  tags: always
+  tasks:
+    - name: Install Python 3 for Ansible
+      ansible.builtin.raw: |
+        command -v python3 > /dev/null && exit 0
+        . /etc/os-release
+        [ "$ID" = debian ] || { echo "Only Debian is supported, found $ID"; exit 1; }
+
+        if grep -q '^deb cdrom:' /etc/apt/sources.list; then
+          echo "deb http://deb.debian.org/debian $VERSION_CODENAME main" > /etc/apt/sources.list
+        fi
+
+        apt-get update && apt-get install -y python3 && echo INSTALLED
+      register: bootstrap
+      changed_when: "'INSTALLED' in bootstrap.stdout"
+
+- name: Set up the new server
+  hosts: homelab
+  become: true
+  roles:
+    - role: base
+      tags: base

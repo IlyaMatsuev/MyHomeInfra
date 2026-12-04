@@ -1,0 +1,5 @@
+homelab:
+  hosts:
+    home:
+      # "home" comes from a configured SSH entry in ~/.ssh/config
+      ansible_host: home
