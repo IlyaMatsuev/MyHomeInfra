@@ -1,0 +1,78 @@
+- name: Restrict access to the user's SSH keys
+  ansible.builtin.file:
+    path: "~{{ ansible_facts.env.SUDO_USER }}/{{ item.path }}"
+    owner: "{{ ansible_facts.env.SUDO_USER }}"
+    mode: "{{ item.mode }}"
+    state: "{{ item.state }}"
+  loop:
+    - { path: .ssh, mode: "0700", state: directory }
+    - { path: .ssh/authorized_keys, mode: "0600", state: file }
+
+- name: Updating SSH settings
+  block:
+    - name: Disable password and root login
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-my-home.conf
+        content: |
+          # Created by MyHomeInfra (ssh role)
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin no
+          AllowUsers {{ ansible_facts.env.SUDO_USER }}
+        mode: "0644"
+      register: sshd_settings
+
+    - name: Validate SSH settings
+      ansible.builtin.command: sshd -T
+      register: sshd_effective
+      changed_when: false
+      failed_when: sshd_effective.rc != 0 or 'passwordauthentication no' not in sshd_effective.stdout_lines
+
+    - name: Apply SSH settings
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
+      when: sshd_settings is changed
+
+  rescue:
+    - name: Remove the SSH settings
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/10-my-home.conf
+        state: absent
+
+    - name: Fail
+      ansible.builtin.fail:
+        msg: >-
+          The SSH settings are invalid, overridden by another file in /etc/ssh/sshd_config.d
+          or not included by /etc/ssh/sshd_config, so they were removed
+
+- name: Setup fail2ban
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.d/my-home.local
+    content: |
+      # Created by MyHomeInfra
+      [sshd]
+      enabled = true
+      port = ssh
+      backend = systemd
+      maxretry = 3
+      findtime = 1h
+      bantime = 1d
+    mode: "0644"
+  register: fail2ban_jail
+
+- name: Validate fail2ban settings
+  ansible.builtin.command: fail2ban-client --test
+  changed_when: false
+
+- name: Restart fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: restarted
+  when: fail2ban_jail is changed
+
+- name: Start fail2ban on boot
+  ansible.builtin.service:
+    name: fail2ban
+    enabled: true
+    state: started
