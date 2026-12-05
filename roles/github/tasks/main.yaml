@@ -1,0 +1,62 @@
+# Runs as the user, so "~" is the user's home
+- name: Set the git commit author
+  community.general.git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  loop:
+    - { name: user.name, value: "{{ git.user_name }}" }
+    - { name: user.email, value: "{{ git.user_email }}" }
+
+- name: Create the GitHub SSH key
+  ansible.builtin.shell:
+    cmd: ssh-keygen -t ed25519 -N "" -C "$(whoami)@$(hostname)" -f ~/.ssh/id_gh
+    creates: ~/.ssh/id_gh
+
+- name: Use the key for GitHub
+  ansible.builtin.blockinfile:
+    path: ~/.ssh/config
+    create: true
+    mode: "0600"
+    marker: "# {mark} MyHomeInfra"
+    block: |
+      Host github.com
+        IdentityFile ~/.ssh/id_gh
+        IdentitiesOnly yes
+
+- name: Check GitHub accepts the key
+  ansible.builtin.command: ssh -T -o BatchMode=yes -o StrictHostKeyChecking=accept-new git@github.com
+  register: github_auth
+  changed_when: false
+  failed_when: "'successfully authenticated' not in github_auth.stderr and 'Permission denied' not in github_auth.stderr"
+  check_mode: false
+
+- name: Add the key to GitHub
+  when: "'successfully authenticated' not in github_auth.stderr and not ansible_check_mode"
+  block:
+    - name: Read the public key
+      ansible.builtin.command: cat ~/.ssh/id_gh.pub
+      register: github_key
+      changed_when: false
+
+    - name: Await key added to GitHub
+      ansible.builtin.pause:
+        prompt: |
+          Add this key at 'https://github.com/settings/ssh/new', then press Enter:
+          {{ github_key.stdout }}
+
+    - name: Verify the GitHub connection
+      ansible.builtin.command: ssh -T -o BatchMode=yes git@github.com
+      register: github_auth_retry
+      changed_when: false
+      failed_when: "'successfully authenticated' not in github_auth_retry.stderr"
+
+# "update: false" only clones the missing ones, so local changes and branches on the server are left alone
+- name: Clone MyHome projects
+  ansible.builtin.git:
+    repo: "{{ item.url }}"
+    dest: "{{ projects.dir }}/{{ item.folder }}"
+    update: false
+  loop: "{{ projects.repos }}"
+  loop_control:
+    label: "{{ item.folder }}"

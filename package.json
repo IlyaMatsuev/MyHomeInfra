@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "description": "The repository containing the infrastructure for the MyHome projects ecosystem.",
   "scripts": {
-    "migrate": "ansible-playbook site.yaml",
+    "setup": "bash ./scripts/setup.sh",
+    "migrate":"ansible-playbook site.yaml",
     "migrate:check": "ansible-playbook site.yaml --check --diff",
     "ssh:setup:client": "bash ./scripts/ssh/setup_client.sh",
     "ssh:verify": "bash ./scripts/ssh/verify.sh"

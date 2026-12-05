@@ -1,0 +1,36 @@
+# Copy to config.yaml and fill in your values. It is gitignored, so you can change it without committing,
+# and it is the only copy of your secrets: keep a backup of it (e.g. in a password manager)
+
+# Automatically creates a "<ssh.alias>-pub" config entry for the SSH access over the Internet if "dns.domain" is provided
+# Later can be used as "ssh home" (in the same network) or "ssh home-pub" (over the Internet)
+dns:
+  # Leave empty to skip the adding public config host
+  domain:
+
+ssh:
+  # Name to be used for the SSH connection. Example: "ssh home"
+  alias: home
+  # IP Address of the home server
+  #server_ip: 192.168.0.10
+  # Your home server's username (not root)
+  #server_user: myuser
+  # Port to expose SSH in the Internet. Only used when dns.domain is set
+  public_port: 22
+
+git:
+  user_name: My Home
+  user_email: home@myhome.com
+
+projects:
+  # Where the MyHome projects are cloned
+  dir: ~/projects
+  # Cloned over SSH, so private repos work too
+  repos:
+    # Reverse proxy setup (DNS, DHCP, PiHole, Traefik)
+    - { folder: my-home-reverse-proxy, url: git@github.com:IlyaMatsuev/MyHomeReverseProxy.git }
+    # Smart Home hub for controlling and managing smart home devices
+    - { folder: my-home-hub, url: git@github.com:IlyaMatsuev/MyHomeHub.git }
+    # Media Manager for (aka local Netflix with an exposable API) with other media services (Jellyfin, Radarr, Sonarr, Prowlarr, ...)
+    - { folder: my-home-media-manager, url: git@github.com:IlyaMatsuev/MyHomeMediaManager.git }
+    # Local Minecraft server setup
+    - { folder: my-home-minecraft, url: git@github.com:IlyaMatsuev/MyHomeMinecraft.git }

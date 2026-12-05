@@ -22,11 +22,11 @@ Install "yq" for reading yaml files from the scripts:
 brew install yq
 ```
 
-Copy secrets file and fill in your details (ssh, dns, etc.):
+Copy the config file and fill in your details (ssh, dns, git, projects):
 
 ```shell
-cp group_vars/homelab/secrets.yaml.example group_vars/homelab/secrets.yaml
-# Then fill in your values in group_vars/homelab/secrets.yaml
+npm run setup
+# Then fill in your values in group_vars/homelab/config.yaml
 ```
 
 Configure SSH connection to the home server:
@@ -43,6 +43,8 @@ Start the home server setup:
 ```shell
 npm run migrate
 ```
+
+On the first run, it prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then clones the projects into `~/projects`.
 
 ## 🎫 License
 

@@ -27,3 +27,6 @@
       tags: base
     - role: ssh
       tags: ssh
+    - role: github
+      tags: github
+      become: false

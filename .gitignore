@@ -20,7 +20,8 @@ target/
 
 # Secrets
 .env
-secrets.yaml
+# Local settings and secrets, see group_vars/homelab/config.yaml.example
+group_vars/*/config.yaml
 
 # Others
 tmp/

@@ -13,27 +13,27 @@
 # $ npm run ssh:setup:client home-test 192.168.64.2 myuser
 # $ DOMAIN=myhome.duckdns.org npm run ssh:setup:client home 192.168.0.10 myuser 2222
 # Without arguments, it sets up ssh.alias (the host inventory.yaml connects to) with the "ssh" and "dns" values
-# from group_vars/homelab/secrets.yaml (requires yq: "brew install yq").
+# from group_vars/homelab/config.yaml (requires yq: "brew install yq").
 # [public-port] is used only by "<alias>-pub", which is added only when it's provided and DOMAIN is set
 
 set -e
 
-SECRETS_FILE="$(cd "$(dirname "$0")/../.." && pwd)/group_vars/homelab/secrets.yaml"
+HOMELAB_CONFIG="$(cd "$(dirname "$0")/../.." && pwd)/group_vars/homelab/config.yaml"
 
-# Prints a value from the secrets file, e.g. "read_secret ssh.server_ip", and stops the script if it's missing
-read_secret() {
-  yq -e ".$1" "$SECRETS_FILE" || {
-    echo "Set \"$1\" in $SECRETS_FILE (see secrets.yaml.example next to it)" >&2
+# Prints a value from the config file, e.g. "read_config ssh.server_ip", and stops the script if it's missing
+read_config() {
+  yq -e ".$1" "$HOMELAB_CONFIG" || {
+    echo "Set \"$1\" in $HOMELAB_CONFIG (see config.yaml.example next to it)" >&2
     return 1
   }
 }
 
 if [ $# -eq 0 ]; then
-  ALIAS="$(read_secret ssh.alias)"
-  SERVER_IP="$(read_secret ssh.server_ip)"
-  SERVER_USER="$(read_secret ssh.server_user)"
-  PUBLIC_PORT="$(read_secret ssh.public_port)"
-  DOMAIN="${DOMAIN:-$(read_secret dns.domain)}"
+  ALIAS="$(read_config ssh.alias)"
+  SERVER_IP="$(read_config ssh.server_ip)"
+  SERVER_USER="$(read_config ssh.server_user)"
+  PUBLIC_PORT="$(read_config ssh.public_port)"
+  DOMAIN="${DOMAIN:-$(read_config dns.domain)}"
 else
   ALIAS="$1"
   SERVER_IP="$2"
@@ -86,7 +86,7 @@ add_host "$ALIAS" "$SERVER_IP"
 if [ -z "$PUBLIC_PORT" ]; then
   echo "Skipped host \"$ALIAS-pub\": [public-port] is not provided"
 elif [ -z "$DOMAIN" ]; then
-  echo "Skipped host \"$ALIAS-pub\": no domain (set dns.domain in $SECRETS_FILE or DOMAIN=<domain>)"
+  echo "Skipped host \"$ALIAS-pub\": no domain (set dns.domain in $HOMELAB_CONFIG or DOMAIN=<domain>)"
 else
   add_host "$ALIAS-pub" "$DOMAIN" "$PUBLIC_PORT"
 fi

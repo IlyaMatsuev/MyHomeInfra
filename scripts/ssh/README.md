@@ -9,8 +9,8 @@ Run these commands in this order, since the second one disables password login:
 1. On your client (generates the key, copies it to the server, adds `<alias>` and, if `dns.domain` is set, `<alias>-pub` hosts to `~/.ssh/config`):
 
 ```shell
-# SSH details come from the secrets, update it in after copying
-cp group_vars/homelab/secrets.yaml.example group_vars/homelab/secrets.yaml
+# SSH details come from the config, fill them in after copying
+npm run setup
 
 # Add SSH config
 npm run ssh:setup:client
@@ -31,9 +31,9 @@ npm run migrate -- --tags ssh
 
 In the router settings, configure port forwarding:
 
-- External port: `ssh.public_port` from the secrets
+- External port: `ssh.public_port` from config.yaml
 - Internal port: `22` (default)
-- Internal address: `ssh.server_ip` from the secrets
+- Internal address: `ssh.server_ip` from config.yaml
 
 4. On your client, check the connection:
 
