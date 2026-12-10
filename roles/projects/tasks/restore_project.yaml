@@ -9,15 +9,23 @@
     state_archive: /tmp/myhome-state-{{ project.folder }}.tgz
   when: state | length > 0
   block:
+    # Drops state files to migrate that are included in git
     - name: Find the files to migrate
-      ansible.builtin.stat:
-        path: "{{ project_path }}/{{ item }}"
-      loop: "{{ state }}"
+      ansible.builtin.shell: |
+        for path in {{ state | map('quote') | join(' ') }}; do
+          git -c safe.directory='*' ls-files --others -- "$path" | grep -q . || echo "$path"
+        done
+      args:
+        chdir: "{{ project_path }}"
+      # Files migrate might belong to root user
+      become: true
       register: state_paths
+      changed_when: false
+      check_mode: false
 
     - name: Migrate the missing files
       vars:
-        to_migrate: "{{ state_paths.results | rejectattr('stat.exists') | map(attribute='item') }}"
+        to_migrate: "{{ state_paths.stdout_lines }}"
       when: to_migrate | length > 0
       block:
         # A clone with the same folder name, anywhere in the old server's home folder
@@ -48,20 +56,20 @@
         - name: Copy the state
           when: old_project.stdout_lines | length == 1 and not ansible_check_mode
           block:
-            # Paths the old server doesn't have are left out. The archive is owned by the user, so it's fetched without sudo
+            # Drops state files to migrate that are included in git
+            # Archives with sudo, then updates permissions with access to the user
             - name: Archive the state on the old server
               ansible.builtin.shell: |
-                paths=()
-                for path in {{ to_migrate | map('quote') | join(' ') }}; do
-                  [ -e "$path" ] && paths+=("$path")
-                done
-                [ -n "${paths[*]}" ] || exit 0
-                tar --numeric-owner -czf {{ state_archive }} -- "${paths[@]}"
+                files() {
+                  git -c safe.directory='*' ls-files --others --directory "$@" -- {{ to_migrate | map('quote') | join(' ') }}
+                }
+                [ -n "$(files)" ] || exit 0
+                files -z | tar --numeric-owner -czf {{ state_archive }} --null -T -
                 chown "${SUDO_USER:-$USER}" {{ state_archive }}
-                echo "ARCHIVED ${paths[*]}"
+                echo ARCHIVED
+                files
               args:
                 chdir: "{{ old_project.stdout }}"
-                executable: /bin/bash
               delegate_to: "{{ restore_from }}"
               become: true
               register: old_state

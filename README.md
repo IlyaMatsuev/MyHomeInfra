@@ -57,8 +57,11 @@ npm run migrate <old server: SSH alias or user@host>
 npm run migrate:check -- <old server>
 ```
 
-On top of the installation, it will also copy the data, settings and configs from the old server.
-It will only migrate data for projects with the same repository names as in your `group_vars/homelab/config.yaml`.
+On top of the installation, it will also copy the data, settings and configs (`state` in the projects' `myhome.yaml`) from the old server.
+
+- A project is found on the old server by its repository folder name. If the same project on the old server has different name, its `state` will not be migrated
+- Only the files outside git are migrated (other files will be copied during git clone)
+- The old server needs the same sudo password, since the setup asks for it once
 
 ## 📦 Projects
 
