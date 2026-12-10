@@ -50,13 +50,3 @@
       register: github_auth_retry
       changed_when: false
       failed_when: "'successfully authenticated' not in github_auth_retry.stderr"
-
-# "update: false" only clones the missing ones, so local changes and branches on the server are left alone
-- name: Clone MyHome projects
-  ansible.builtin.git:
-    repo: "{{ item.url }}"
-    dest: "{{ projects.dir }}/{{ item.folder }}"
-    update: false
-  loop: "{{ projects.repos }}"
-  loop_control:
-    label: "{{ item.folder }}"

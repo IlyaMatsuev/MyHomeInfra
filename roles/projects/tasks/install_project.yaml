@@ -1,0 +1,59 @@
+# Runs one project's scripts, in its folder, with its "env" values from config.yaml.
+# A failed installation is rolled back with the project's "uninstall" script
+
+- name: Install {{ manifest.item.folder }}
+  vars:
+    project: "{{ manifest.item }}"
+    scripts: "{{ (manifest.content | b64decode | from_yaml).scripts | default({}) }}"
+    project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
+  environment: "{{ project.env | default({}) }}"
+  block:
+    # nvm is loaded for projects that run npm in their scripts
+    - name: Run the install script
+      ansible.builtin.shell:
+        cmd: |
+          . ~/.nvm/nvm.sh || exit 1
+          {{ scripts.install }}
+        chdir: "{{ project_path }}"
+        executable: /bin/bash
+      when: scripts.install is defined
+
+    - name: Run the root install script
+      ansible.builtin.shell:
+        cmd: "{{ scripts.install_root }}"
+        chdir: "{{ project_path }}"
+        executable: /bin/bash
+      become: true
+      when: scripts.install_root is defined
+
+  rescue:
+    - name: Keep the error
+      ansible.builtin.set_fact:
+        install_error: "{{ ansible_failed_result }}"
+
+    - name: Roll back with the uninstall script
+      ansible.builtin.shell:
+        cmd: |
+          . ~/.nvm/nvm.sh || exit 1
+          {{ scripts.uninstall }}
+        chdir: "{{ project_path }}"
+        executable: /bin/bash
+      when: scripts.uninstall is defined
+      # Ignore error in this step to report only the original error
+      ignore_errors: true
+
+    - name: Roll back with the root uninstall script
+      ansible.builtin.shell:
+        cmd: "{{ scripts.uninstall_root }}"
+        chdir: "{{ project_path }}"
+        executable: /bin/bash
+      become: true
+      when: scripts.uninstall_root is defined
+      # Ignore error in this step to report only the original error
+      ignore_errors: true
+
+    - name: Stop
+      ansible.builtin.fail:
+        msg: |-
+          {{ project.folder }} failed to install:
+          {{ install_error.stderr | default(install_error.msg, true) }}

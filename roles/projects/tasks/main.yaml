@@ -1,0 +1,40 @@
+# The root scripts run with root's home, so "~" is expanded here, as the user
+- name: Capture the absolute projects folder path
+  ansible.builtin.shell: echo {{ projects.dir }}
+  register: projects_path
+  changed_when: false
+  check_mode: false
+
+- name: Clone MyHome projects
+  ansible.builtin.git:
+    repo: "{{ item.url }}"
+    dest: "{{ projects_path.stdout }}/{{ item.folder }}"
+    # The clone creates the projects folder when it's missing.
+    update: false
+  loop: "{{ projects.repos }}"
+  loop_control:
+    label: "{{ item.folder }}"
+
+# "myhome.yaml" is a project's manifest that defines its scripts. Projects without one are skipped
+- name: Read the projects' MyHome manifest
+  ansible.builtin.slurp:
+    src: "{{ projects_path.stdout }}/{{ item.folder }}/myhome.yaml"
+  loop: "{{ projects.repos }}"
+  loop_control:
+    label: "{{ item.folder }}"
+  register: manifests
+  failed_when: false
+
+- name: Report the projects that can't be installed
+  ansible.builtin.debug:
+    msg: "{{ item.item.folder }} is skipped: {{ item.msg }}"
+  loop: "{{ manifests.results | rejectattr('content', 'defined') }}"
+  loop_control:
+    label: "{{ item.item.folder }}"
+
+- name: Install the projects
+  ansible.builtin.include_tasks: install_project.yaml
+  loop: "{{ manifests.results | selectattr('content', 'defined') }}"
+  loop_control:
+    loop_var: manifest
+    label: "{{ manifest.item.folder }}"

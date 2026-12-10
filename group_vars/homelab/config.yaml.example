@@ -25,6 +25,8 @@ projects:
   # Where the MyHome projects are cloned
   dir: ~/projects
   # Cloned over SSH, so private repos work too
+  # It is possible to pass an env variable to be used during the setup process.
+  # For example: { folder: ..., url: ..., env: { DOMAIN: "{{ dns.domain }}" } }
   repos:
     # Reverse proxy setup (DNS, DHCP, PiHole, Traefik)
     - { folder: my-home-reverse-proxy, url: git@github.com:IlyaMatsuev/MyHomeReverseProxy.git }

@@ -30,3 +30,6 @@
     - role: github
       tags: github
       become: false
+    - role: projects
+      tags: projects
+      become: false
