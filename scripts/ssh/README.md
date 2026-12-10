@@ -22,9 +22,9 @@ npm run ssh:setup:client
 The `base` role installs `fail2ban`, the `ssh` role disables password and root login and allows only the user Ansible connects as:
 
 ```shell
-npm run migrate
+npm run infra:install
 # Or only the SSH settings, once "base" has run
-npm run migrate -- --tags ssh
+npm run infra:install -- --tags ssh
 ```
 
 3. **[Optional]** Configure port forwarding (for access over the Internet via `<alias>-pub`)
@@ -79,4 +79,4 @@ To manage `fail2ban` on the server:
 - Check status and banned IP addresses: `sudo fail2ban-client status sshd`
 - Check logs: `sudo tail -f /var/log/fail2ban.log`
 - Unban an IP address: `sudo fail2ban-client set sshd unbanip <IP>`
-- Change the rate limits in [roles/ssh/tasks/main.yaml](../../roles/ssh/tasks/main.yaml) and run `npm run migrate -- --tags ssh`: the next run overwrites edits made on the server
+- Change the rate limits in [roles/ssh/tasks/main.yaml](../../roles/ssh/tasks/main.yaml) and run `npm run infra:install -- --tags ssh`: the next run overwrites edits made on the server

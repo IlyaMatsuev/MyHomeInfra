@@ -1,0 +1,115 @@
+# Copies one project's "state" paths from its myhome.yaml from the old server ("restore_from")
+# Safe to re-run. File permissions are kept the same
+
+- name: Restore {{ manifest.item.folder }} from {{ restore_from }}
+  vars:
+    project: "{{ manifest.item }}"
+    state: "{{ (manifest.content | b64decode | from_yaml).state | default([]) }}"
+    project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
+    state_archive: /tmp/myhome-state-{{ project.folder }}.tgz
+  when: state | length > 0
+  block:
+    - name: Find the files to migrate
+      ansible.builtin.stat:
+        path: "{{ project_path }}/{{ item }}"
+      loop: "{{ state }}"
+      register: state_paths
+
+    - name: Migrate the missing files
+      vars:
+        to_migrate: "{{ state_paths.results | rejectattr('stat.exists') | map(attribute='item') }}"
+      when: to_migrate | length > 0
+      block:
+        # A clone with the same folder name, anywhere in the old server's home folder
+        - name: Find the project on the old server
+          ansible.builtin.shell: find ~ -maxdepth 5 -type d -path "*/$FOLDER/.git" -prune 2>/dev/null | sed 's#/\.git$##'
+          environment:
+            FOLDER: "{{ project.folder }}"
+          delegate_to: "{{ restore_from }}"
+          register: old_project
+          changed_when: false
+          check_mode: false
+
+        - name: Stop, multiple projects to migrate from
+          ansible.builtin.fail:
+            msg: "{{ project.folder }} has several clones on {{ restore_from }}, rename the ones not in use: {{ old_project.stdout_lines | join(', ') }}"
+          when: old_project.stdout_lines | length > 1
+
+        - name: Report the project missing on the old server
+          ansible.builtin.debug:
+            msg: "{{ project.folder }} is not restored: there's no {{ project.folder }} folder on {{ restore_from }}"
+          when: old_project.stdout_lines | length == 0
+
+        - name: Report what would be migrated
+          ansible.builtin.debug:
+            msg: "{{ project.folder }} would get {{ to_migrate | join(', ') }} from {{ restore_from }}:{{ old_project.stdout }}"
+          when: old_project.stdout_lines | length == 1 and ansible_check_mode
+
+        - name: Copy the state
+          when: old_project.stdout_lines | length == 1 and not ansible_check_mode
+          block:
+            # Paths the old server doesn't have are left out. The archive is owned by the user, so it's fetched without sudo
+            - name: Archive the state on the old server
+              ansible.builtin.shell: |
+                paths=()
+                for path in {{ to_migrate | map('quote') | join(' ') }}; do
+                  [ -e "$path" ] && paths+=("$path")
+                done
+                [ -n "${paths[*]}" ] || exit 0
+                tar --numeric-owner -czf {{ state_archive }} -- "${paths[@]}"
+                chown "${SUDO_USER:-$USER}" {{ state_archive }}
+                echo "ARCHIVED ${paths[*]}"
+              args:
+                chdir: "{{ old_project.stdout }}"
+                executable: /bin/bash
+              delegate_to: "{{ restore_from }}"
+              become: true
+              register: old_state
+              changed_when: "'ARCHIVED' in old_state.stdout"
+
+            - name: Create a temporary folder for the archive
+              ansible.builtin.tempfile:
+                state: directory
+              delegate_to: localhost
+              register: local_state_tmp
+              when: "'ARCHIVED' in old_state.stdout"
+
+            - name: Download the state
+              ansible.builtin.fetch:
+                src: "{{ state_archive }}"
+                dest: "{{ local_state_tmp.path }}/"
+                flat: true
+              delegate_to: "{{ restore_from }}"
+              when: "'ARCHIVED' in old_state.stdout"
+
+            - name: Upload the state
+              ansible.builtin.copy:
+                src: "{{ local_state_tmp.path }}/{{ state_archive | basename }}"
+                dest: "{{ state_archive }}"
+                mode: "0600"
+              when: "'ARCHIVED' in old_state.stdout"
+
+            - name: Unpack the state
+              ansible.builtin.command: tar --numeric-owner -xzpf {{ state_archive }} -C {{ project_path }}
+              become: true
+              when: "'ARCHIVED' in old_state.stdout"
+
+          always:
+            - name: Delete the state archive on the old server
+              ansible.builtin.file:
+                path: "{{ state_archive }}"
+                state: absent
+              delegate_to: "{{ restore_from }}"
+              become: true
+
+            - name: Delete the state archive
+              ansible.builtin.file:
+                path: "{{ state_archive }}"
+                state: absent
+
+            - name: Delete the temporary folder here
+              ansible.builtin.file:
+                path: "{{ local_state_tmp.path }}"
+                state: absent
+              delegate_to: localhost
+              when: local_state_tmp.path is defined

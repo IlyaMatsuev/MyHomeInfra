@@ -41,10 +41,24 @@ npm run ssh:verify <alias>
 Start the home server setup:
 
 ```shell
-npm run migrate
+npm run infra:install
 ```
 
 On the first run, it prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then clones the projects into `~/projects` and installs them (see below).
+
+
+### Migration
+
+When migrating from another server, use:
+
+```shell
+npm run migrate <old server: SSH alias or user@host>
+# Dry run
+npm run migrate:check -- <old server>
+```
+
+On top of the installation, it will also copy the data, settings and configs from the old server.
+It will only migrate data for projects with the same repository names as in your `group_vars/homelab/config.yaml`.
 
 ## 📦 Projects
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# This script creates the gitignored config file from its example, so it can be filled in before "npm run migrate".
+# This script creates the gitignored config file from its example, so it can be filled in before "npm run infra:install".
 # It never overwrites an existing config file.
 
 # Usage Example:
