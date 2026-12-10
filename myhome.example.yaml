@@ -1,0 +1,10 @@
+# An example of a "myhome.yaml" manifest file that needs to be added to the root of the project if you'd like to include that project into the automated MyHomeInfra setup
+# Every command runs from the project's root folder, with the project's "env" values from config.yaml as env variables
+# All scripts ran wih nvm preloaded. If an installation fails, the "uninstall" script is run to clean up
+# use "_root" scripts when the installation requires "sudo" commands
+scripts:
+  install: bash scripts/install.sh
+  uninstall: bash scripts/uninstall.sh
+  # Optional: run with sudo right after the matching script above
+  install_root: bash scripts/install_root.sh
+  uninstall_root: bash scripts/uninstall_root.sh
