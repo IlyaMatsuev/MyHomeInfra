@@ -31,26 +31,12 @@
       ansible.builtin.set_fact:
         install_error: "{{ ansible_failed_result }}"
 
-    - name: Roll back with the uninstall script
-      ansible.builtin.shell:
-        cmd: |
-          . ~/.nvm/nvm.sh || exit 1
-          {{ scripts.uninstall }}
-        chdir: "{{ project_path }}"
-        executable: /bin/bash
-      when: scripts.uninstall is defined
-      # Ignore error in this step to report only the original error
-      ignore_errors: true
-
-    - name: Roll back with the root uninstall script
-      ansible.builtin.shell:
-        cmd: "{{ scripts.uninstall_root }}"
-        chdir: "{{ project_path }}"
-        executable: /bin/bash
-      become: true
-      when: scripts.uninstall_root is defined
-      # Ignore error in this step to report only the original error
-      ignore_errors: true
+    - name: Roll back with the uninstall scripts
+      ansible.builtin.include_tasks:
+        file: uninstall_project.yaml
+        # Ignore errors in this step to report only the original error
+        apply:
+          ignore_errors: true
 
     - name: Stop
       ansible.builtin.fail:

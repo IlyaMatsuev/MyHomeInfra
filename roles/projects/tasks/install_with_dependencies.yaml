@@ -1,0 +1,16 @@
+# Installs one project, its dependencies ("menu.dependencies" in its manifest) first
+
+- name: Install the dependencies of {{ project_manifest.item.folder }}
+  ansible.builtin.include_tasks: install_project.yaml
+  vars:
+    # A dependency has the same "scripts" as a project, so it takes the place of the project's manifest
+    manifest: "{{ project_manifest | combine({'content': dependency_entry | to_json | b64encode}) }}"
+  loop: "{{ ((project_manifest.content | b64decode | from_yaml).menu | default({}, true)).dependencies | default([], true) }}"
+  loop_control:
+    loop_var: dependency_entry
+    label: "{{ dependency_entry.name }}"
+
+- name: Install the project
+  ansible.builtin.include_tasks: install_project.yaml
+  vars:
+    manifest: "{{ project_manifest }}"

@@ -1,0 +1,10 @@
+# Runs one action for one project from "projects.repos". Used by the menu ("npm run menu"):
+# $ ansible-playbook service.yaml -e service=my-home-hub -e service_action=clone|install|uninstall|delete [-e dependency=<name>]
+- name: Manage a service
+  hosts: homelab
+  gather_facts: false
+  tasks:
+    - name: Run the action
+      ansible.builtin.import_role:
+        name: projects
+        tasks_from: service
