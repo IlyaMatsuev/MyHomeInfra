@@ -44,13 +44,18 @@ export function canRun(service: Service, name: ScriptName): boolean {
     return [service, ...service.dependencies].some(target => hasScript(target, name));
 }
 
+/** True when the service and all its dependencies have the script. */
+export function canRunFully(service: Service, name: ScriptName): boolean {
+    return [service, ...service.dependencies].every(target => hasScript(target, name));
+}
+
 /** "menu.settings" are variables of the project's .env */
 function readSettings(settings: Menu['settings']): Array<SettingsFileDefinition> {
     const variables = readList(settings, 'settings').map(({ env, label, required, secret }) => ({
         name: checkName(env),
         label: label ?? env,
-        required: required === true,
-        secret: secret === true,
+        required: checkFlag(required, 'required'),
+        secret: checkFlag(secret, 'secret'),
     }));
     return variables.length ? [{ file: '.env', example: '.env.example', variables, required: [], secret: [] }] : [];
 }
@@ -89,6 +94,14 @@ function checkName(name: string): string {
         throw new Error(`"${name}" is not a valid variable name`);
     }
     return name;
+}
+
+/** "yes" is a text in YAML 1.2. It's an error, so that a secret is never shown because of it. */
+function checkFlag(value: boolean | null | undefined, name: string): boolean {
+    if (typeof (value ?? false) !== 'boolean') {
+        throw new Error(`"${name}" has to be true or false, not "${value}"`);
+    }
+    return value ?? false;
 }
 
 /** The paths come from the project, they can't lead out of its folder. */

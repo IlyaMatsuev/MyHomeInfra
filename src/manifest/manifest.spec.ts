@@ -50,6 +50,12 @@ test('reads settings and dependencies', () => {
     assert.equal(canRun(service, 'uninstall'), false);
 });
 
+test('refuses settings with typos', () => {
+    for (const setting of ['{ name: KEY }', '{ env: KEY, secret: yes }', '{ env: KEY, required: "true" }']) {
+        assert.equal(describeService('media', 'ready', `menu: { settings: [${setting}] }`).state, 'invalid', setting);
+    }
+});
+
 test("refuses configs outside the project's folder", () => {
     for (const file of ['/etc/passwd', '../other/.env', 'a/../../x', '']) {
         const manifest = JSON.stringify({ menu: { dependencies: [{ name: 'a', configs: [{ file }] }] } });

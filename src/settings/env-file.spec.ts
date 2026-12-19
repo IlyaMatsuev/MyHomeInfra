@@ -1,3 +1,4 @@
+/* eslint-disable no-template-curly-in-string -- .env files use the same syntax for references */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseEnv } from 'node:util';
@@ -33,6 +34,8 @@ test('changes only the given variable', () => {
 });
 
 test('adds a missing variable', () => {
+    // The second line looks like the variable, but it's a part of another value
+    assert.equal(setVariable('A="x\nB=1\ny"\n', 'B', '2'), 'A="x\nB=1\ny"\nB=2\n');
     assert.equal(setVariable('A=1', 'B', '2'), 'A=1\nB=2\n');
     assert.equal(setVariable('', 'B', '2'), 'B=2\n');
 });
@@ -43,9 +46,23 @@ test('keeps special characters', () => {
     }
 });
 
+test('treats # as a comment only after a space', () => {
+    assert.equal(setVariable('A= # note\n', 'A', 'x'), 'A=x # note\n');
+    assert.equal(readVariables('A=abc#123 # note\n')[0]?.value, 'abc#123');
+    assert.equal(setVariable('A=abc#123 # note\n', 'A', 'new'), 'A=new # note\n');
+});
+
+test('keeps references to other variables, but not new ones', () => {
+    assert.equal(setVariable('A=${HOME}/data\n', 'A', '${HOME}/my data'), 'A="${HOME}/my data"\n');
+    assert.equal(setVariable('A=old\n', 'A', 'pa${x}'), "A='pa${x}'\n");
+});
+
+test('quotes what a shell would run', () => {
+    assert.equal(setVariable('A=\n', 'A', 'a;reboot'), "A='a;reboot'\n");
+    assert.throws(() => setVariable('A=\n', 'A', "it's `reboot`"));
+});
+
 test('refuses what it cannot save safely', () => {
     assert.throws(() => setVariable(FILE, 'TZ', `'"`));
     assert.throws(() => setVariable(FILE, 'A-B', '1'));
-    // Looks like a variable, but it's a line of another value
-    assert.throws(() => setVariable('A="x\nB=1\ny"\n', 'B', '2'));
 });

@@ -5,14 +5,10 @@ import { getSudoPassword } from '../server/sudo.ts';
 import { prepareSettings } from '../settings/settings.ts';
 import { report, runAction, runScripts } from './actions.ts';
 
-/** Installs a dependency, or a service without its dependencies. Returns false when it failed. */
-export async function installTarget(target: Target): Promise<boolean> {
-    await prepareSettings(target);
-    const installed = await runScripts(target, 'install');
-    if (installed) {
-        report(`${target.title} is installed`);
-    }
-    return installed;
+/** Returns false when it failed. */
+export async function installDependency(dependency: Target): Promise<boolean> {
+    await prepareSettings(dependency);
+    return runScripts(dependency, 'install');
 }
 
 /**
@@ -43,7 +39,7 @@ export async function installService({ folder }: Pick<Target, 'folder'>): Promis
         await prepareSettings(target);
     }
     for (const target of [...service.dependencies, service]) {
-        if (!(await installTarget(target))) {
+        if (!(await runScripts(target, 'install'))) {
             return false;
         }
     }

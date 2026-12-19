@@ -1,8 +1,9 @@
 import type { Dependency } from '../manifest/manifest.interface.ts';
 import { hasScript } from '../manifest/manifest.ts';
 import { readService } from '../server/files.ts';
-import { installTarget } from '../services/install.ts';
-import { confirmDependencyUninstall } from '../services/uninstall.ts';
+import { runScripts } from '../services/actions.ts';
+import { installDependency } from '../services/install.ts';
+import { confirmUninstall } from '../services/uninstall.ts';
 import { showMenu } from './menu.ts';
 import { showSettingsMenu } from './settings.menu.ts';
 
@@ -28,17 +29,17 @@ function showDependencyMenu(folder: string, name: string): Promise<void> {
             items: [
                 {
                     name: 'Configs',
-                    run: () => showSettingsMenu(dependency, 'Configs', installTarget),
+                    run: () => showSettingsMenu(dependency, 'Configs', installDependency),
                     disabled: !dependency.files.length && '(none)',
                 },
                 {
                     name: 'Install',
-                    run: () => installTarget(dependency),
+                    run: () => installDependency(dependency),
                     disabled: !hasScript(dependency, 'install') && '(no install script)',
                 },
                 {
                     name: 'Uninstall',
-                    run: () => confirmDependencyUninstall(dependency),
+                    run: () => confirmUninstall([dependency], () => runScripts(dependency, 'uninstall')),
                     disabled: !hasScript(dependency, 'uninstall') && '(no uninstall script)',
                 },
             ],

@@ -1,7 +1,7 @@
 import { checkbox, confirm, input } from '@inquirer/prompts';
 import { getConfig } from '../config/config.ts';
 import type { Service } from '../manifest/manifest.interface.ts';
-import { canRun } from '../manifest/manifest.ts';
+import { canRun, canRunFully } from '../manifest/manifest.ts';
 import { readServices } from '../server/files.ts';
 import { getSudoPassword } from '../server/sudo.ts';
 import { runPlaybook } from '../server/terminal.ts';
@@ -60,7 +60,9 @@ async function deleteProjects(): Promise<void> {
         message: 'Project folders to DELETE with their data and settings (none by default)',
         pageSize: PAGE_SIZE,
         choices: downloaded.map(service => ({
-            name: service.title + (canRun(service, 'uninstall') ? '' : ' (no uninstall script, it may still be running)'),
+            name:
+                service.title +
+                (canRunFully(service, 'uninstall') ? '' : ' (not everything has an uninstall script, it may still be running)'),
             value: service,
         })),
     });

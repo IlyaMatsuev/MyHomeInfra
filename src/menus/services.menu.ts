@@ -2,7 +2,7 @@ import { canRun } from '../manifest/manifest.ts';
 import { readService, readServices } from '../server/files.ts';
 import { installService } from '../services/install.ts';
 import { getServiceName } from '../services/service-name.ts';
-import { confirmServiceUninstall } from '../services/uninstall.ts';
+import { confirmUninstall, uninstallService } from '../services/uninstall.ts';
 import { showDependenciesMenu } from './dependencies.menu.ts';
 import { showMenu, type MenuItem } from './menu.ts';
 import { showSettingsMenu } from './settings.menu.ts';
@@ -28,7 +28,7 @@ function showServiceMenu(folder: string): Promise<void> {
             { name: 'Install', run: () => installService(service) },
             {
                 name: 'Uninstall',
-                run: () => confirmServiceUninstall(service),
+                run: () => confirmUninstall([service, ...service.dependencies], () => uninstallService(service)),
                 disabled: !canRun(service, 'uninstall') && '(no uninstall script)',
             },
         ];

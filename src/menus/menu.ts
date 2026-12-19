@@ -1,4 +1,5 @@
 import { select } from '@inquirer/prompts';
+import { isCancel } from '../common/errors.ts';
 
 export interface MenuItem {
     name: string;
@@ -60,8 +61,4 @@ async function pickItem(message: string, items: Array<MenuItem>, backName: strin
 
 function getKey({ name, key }: MenuItem): string {
     return key ?? name;
-}
-
-function isCancel(error: unknown): boolean {
-    return error instanceof Error && error.name === 'ExitPromptError';
 }
