@@ -3,11 +3,22 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "description": "The repository containing the infrastructure for the MyHome projects ecosystem.",
   "scripts": {
     "setup": "bash ./scripts/setup.sh",
-    "menu": "node ./menu/index.js",
-    "test": "node --test",
+    "menu": "npm run --silent build && node ./dist/main.js",
+    "build": "tsc --project tsconfig.build.json",
+    "test": "node --test \"src/**/*.spec.ts\"",
+    "prettier": "prettier --write",
+    "prettier:verify": "prettier --list-different",
+    "eslint": "eslint --fix",
+    "eslint:verify": "eslint --quiet",
+    "typecheck": "tsc --noEmit",
+    "prepare": "husky",
+    "lint-staged": "lint-staged",
     "infra:install": "ansible-playbook site.yaml",
     "infra:install:check": "ansible-playbook site.yaml --check --diff",
     "migrate": "bash ./scripts/migrate.sh",
@@ -27,5 +38,24 @@
   "dependencies": {
     "@inquirer/prompts": "^9.0.0",
     "yaml": "^2.9.1"
+  },
+  "lint-staged": {
+    "**/*.{js,ts,yaml,yml,json,md}": [
+      "npm run prettier"
+    ],
+    "**/*.{js,ts}": [
+      "npm run eslint"
+    ]
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }

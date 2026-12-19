@@ -25,5 +25,4 @@ group_vars/*/config.yaml
 
 # Others
 tmp/
-**/tsconfig*.json
 **/*.tsbuildinfo

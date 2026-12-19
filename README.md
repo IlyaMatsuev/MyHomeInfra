@@ -52,7 +52,6 @@ npm run infra:install
 
 On the first run, it prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then clones the projects into `~/projects` and installs them (see below).
 
-
 ### Menu
 
 To install the homelab or manage its services from an interactive menu, run:
@@ -97,6 +96,25 @@ Check its structure in [this example](myhome.example.yaml).
 - The commands (except `after_` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
 
 With this, you can adjust your homelab infra based only on the projects that you actually need.
+
+## 🧑‍💻 Development
+
+The menu is written in TypeScript. `npm run menu` builds it into `dist/` and starts it.
+
+- `src/menus` - what each menu shows
+- `src/services` - installing and uninstalling services, dependencies and the homelab
+- `src/settings` - reading, asking for and saving the projects' settings
+- `src/manifest` - reading `myhome.yaml`
+- `src/server` - running commands, scripts and playbooks on the server
+- `src/config` - reading `config.yaml`
+
+```shell
+npm run build
+npm test
+npm run typecheck
+npm run eslint ./
+npm run prettier ./
+```
 
 ## 🎫 License
 

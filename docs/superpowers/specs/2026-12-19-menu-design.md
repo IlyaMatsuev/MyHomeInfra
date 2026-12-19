@@ -57,30 +57,30 @@ Optional. `state` and `scripts` don't change, except for the new `after_` script
 
 ```yaml
 menu:
-  title: Media Manager # the folder name by default
-  # Variables in the project's .env
-  settings:
-    - label: OpenAI API key
-      env: OPENAI_API_KEY
-      required: true # false by default
-      secret: true # false by default
-    - label: Radarr API key
-      env: RADARR_API_KEY # not required: it doesn't exist before Radarr runs, after_install sets it
-      secret: true
-    - label: Cache lifetime (seconds)
-      env: CACHE_TTL
-  dependencies:
-    - name: radarr
-      title: Radarr
-      configs:
-        - file: configs/radarr/.env.radarr
-          example: configs/radarr/.env.radarr.example
-          # Optional lists of variable names: required: [...], secret: [...]
-      scripts:
-        install: bash scripts/service.sh install radarr
-        uninstall: bash scripts/service.sh uninstall radarr
-        # Runs after "install" in a real terminal, so it can ask for input
-        after_install: bash scripts/service.sh after_install radarr
+    title: Media Manager # the folder name by default
+    # Variables in the project's .env
+    settings:
+        - label: OpenAI API key
+          env: OPENAI_API_KEY
+          required: true # false by default
+          secret: true # false by default
+        - label: Radarr API key
+          env: RADARR_API_KEY # not required: it doesn't exist before Radarr runs, after_install sets it
+          secret: true
+        - label: Cache lifetime (seconds)
+          env: CACHE_TTL
+    dependencies:
+        - name: radarr
+          title: Radarr
+          configs:
+              - file: configs/radarr/.env.radarr
+                example: configs/radarr/.env.radarr.example
+                # Optional lists of variable names: required: [...], secret: [...]
+          scripts:
+              install: bash scripts/service.sh install radarr
+              uninstall: bash scripts/service.sh uninstall radarr
+              # Runs after "install" in a real terminal, so it can ask for input
+              after_install: bash scripts/service.sh after_install radarr
 ```
 
 ### Settings (service)
@@ -142,7 +142,7 @@ After a confirmation, Ansible runs the server roles (`base`, `ssh`, `github`), t
 
 ## How it's built
 
-- `npm run menu`, plain JavaScript in `menu/`, with `@inquirer/prompts` for the menus and `yaml` for the files. Node is already needed for the npm scripts
+- `npm run menu`, a TypeScript project in `src/`, built to `dist/`, with `@inquirer/prompts` for the menus and `yaml` for the files. Node is already needed for the npm scripts
 - A new playbook, `service.yaml`, runs one action (`clone`, `install`, `uninstall`) for one service or dependency, passed as variables. It reuses `install_project.yaml` so there's one install and rollback implementation
 - The settings and config files on the server are the only copy of the values. The menu reads them over SSH and writes them back through stdin. The content is received in full first, then written into the existing file, so its owner, permissions and Docker mounts stay. New files are readable only by the user. Only the changed variable is touched: comments, order and multi-line values stay
 - Files are found by the paths in the manifest, which can't leave the project's folder
@@ -165,4 +165,4 @@ Phases 2-4 also need changes in the projects' repos (manifests, scripts, empty r
 
 ## Left to the builder
 
-Wording, colors, file layout inside `menu/`, and how errors are displayed, as long as the failed command's error is visible.
+Wording, colors, file layout inside `src/`, and how errors are displayed, as long as the failed command's error is visible.
