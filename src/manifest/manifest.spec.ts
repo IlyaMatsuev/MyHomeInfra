@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canRun, describeService, hasScript } from './manifest.ts';
+import { canRun, describeService, hasScript } from './index.ts';
 
 test('uses the title and the scripts from the manifest', () => {
     const service = describeService('my-hub', 'ready', 'title: Hub\nscripts:\n  install_root: true\n');

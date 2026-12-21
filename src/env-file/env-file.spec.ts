@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseEnv } from 'node:util';
-import { readVariables, setVariable } from './env-file.ts';
+import { readVariables, setVariable } from './index.ts';
 
 const FILE = `# General
 TZ=

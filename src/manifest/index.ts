@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
-import { parse } from 'yaml';
-import { isVariableName } from '../settings/env-file.ts';
+import * as yaml from 'yaml';
+import { isVariableName } from '../env-file/index.ts';
 import type {
     Dependency,
     ManifestFile,
@@ -19,7 +19,7 @@ export function describeService(folder: string, state: ServiceState, content = '
     }
 
     try {
-        const { scripts, title, envFile, settings, dependencies } = (parse(content) ?? {}) as ManifestFile;
+        const { scripts, title, envFile, settings, dependencies } = (yaml.parse(content) ?? {}) as ManifestFile;
         return {
             ...service,
             title: title ?? folder,

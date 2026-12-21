@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveEnv } from './config.ts';
+import { toConfig } from './index.ts';
 
-test('resolves references to other config values', () => {
-    const env = { A: 1, B: 'x.{{ dns.domain }}', C: '{{ dns.missing }}', D: '{{ a | b }}', E: '{{ dns.empty }}' };
-    assert.deepEqual(resolveEnv(env, { dns: { domain: 'example.org', empty: null } }), { A: '1', B: 'x.example.org' });
+test('passes env values as text, without the empty ones', () => {
+    const repo = { folder: 'hub', url: 'git@example.org:hub.git' };
+    const { repos } = toConfig({
+        ssh: { alias: 'home' },
+        projects: { dir: '~/projects', repos: [{ ...repo, env: { PORT: 1, DOMAIN: 'example.org', EMPTY: null } }, repo] },
+    });
+    assert.deepEqual(repos, [
+        { ...repo, env: { PORT: '1', DOMAIN: 'example.org' } },
+        { ...repo, env: {} },
+    ]);
+});
+
+test('reports missing values', () => {
+    assert.throws(() => toConfig({ ssh: null, projects: {} }), /ssh\.alias/);
 });

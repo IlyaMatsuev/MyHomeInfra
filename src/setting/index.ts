@@ -1,9 +1,9 @@
+import { input, password } from '@inquirer/prompts';
+import { initConfig } from '../config/index.ts';
+import { readVariables, setVariable } from '../env-file/index.ts';
 import type { SettingsFileDefinition, Target } from '../manifest/manifest.interface.ts';
-import { initConfig } from '../config/config.ts';
-import { readFiles, writeFile } from '../server/files.ts';
-import { readVariables, setVariable } from './env-file.ts';
-import { askSetting } from './prompts.ts';
-import type { EnvVariable, Setting, SettingsFile } from './settings.interface.ts';
+import { readFiles, writeFile } from '../server/index.ts';
+import type { EnvVariable, Setting, SettingsFile } from './setting.interface.ts';
 
 export function readSettings({ folder, files }: Target): Array<SettingsFile> {
     const contents = readFiles(
@@ -60,4 +60,43 @@ function describeSettings(definition: SettingsFileDefinition, text: string, exam
 
 function indexByName(variables: Array<EnvVariable>): Map<string, EnvVariable> {
     return new Map(variables.map(variable => [variable.name, variable]));
+}
+
+const REQUIRED_MESSAGE = 'This value is required';
+
+/** Asks for a new value. Returns undefined when it stays the same. */
+export async function askSetting(setting: Setting): Promise<string | undefined> {
+    if (setting.description) {
+        console.log(`\n${setting.description}`);
+    }
+    return setting.secret ? askSecret(setting) : askText(setting);
+}
+
+export function formatSetting({ value, secret, required }: Setting): string {
+    if (!value) {
+        return required ? '(missing)' : '(empty)';
+    }
+    return secret ? '****' : value.replace(/\s*\n\s*/g, ' ');
+}
+
+async function askSecret({ label, value, required }: Setting): Promise<string | undefined> {
+    const answer = await password({
+        message: value ? `${label} (leave empty to keep the current one)` : label,
+        mask: '*',
+        validate: text => Boolean(text || value || !required) || REQUIRED_MESSAGE,
+    });
+    return answer || undefined;
+}
+
+async function askText({ label, value, example, required }: Setting): Promise<string | undefined> {
+    if (example && example !== value) {
+        console.log(`Example: ${example}`);
+    }
+    const answer = await input({
+        message: label,
+        default: value,
+        prefill: 'editable',
+        validate: text => Boolean(text.trim() || !required) || REQUIRED_MESSAGE,
+    });
+    return answer === value ? undefined : answer;
 }

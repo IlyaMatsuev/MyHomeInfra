@@ -13,9 +13,9 @@ export interface Config {
 
 /** The parts of group_vars/homelab/config.yaml that the menu reads */
 export interface ConfigFile {
-    ssh?: { alias?: string };
+    ssh?: { alias?: string } | null;
     projects?: {
         dir?: string;
-        repos?: Array<{ folder: string; url: string; env?: Record<string, unknown> }>;
-    };
+        repos?: Array<{ folder: string; url: string; env?: Record<string, unknown> | null }>;
+    } | null;
 }

@@ -1,6 +1,6 @@
 /* eslint-disable no-template-curly-in-string -- .env files use the same syntax for references */
 import { parseEnv } from 'node:util';
-import type { EnvVariable } from './settings.interface.ts';
+import type { EnvVariable } from '../setting/setting.interface.ts';
 
 interface Assignment {
     name: string;
