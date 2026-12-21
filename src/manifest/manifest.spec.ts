@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { canRun, describeService, hasScript } from './manifest.ts';
 
 test('uses the title and the scripts from the manifest', () => {
-    const service = describeService('my-hub', 'ready', 'menu:\n  title: Hub\nscripts:\n  install_root: true\n');
+    const service = describeService('my-hub', 'ready', 'title: Hub\nscripts:\n  install_root: true\n');
     assert.equal(service.title, 'Hub');
     assert.equal(hasScript(service, 'install'), true);
     assert.equal(hasScript(service, 'uninstall'), false);
@@ -30,14 +30,13 @@ test('reads settings and dependencies', () => {
     const service = describeService(
         'media',
         'ready',
-        `menu:
-  settings:
-    - { label: Key, env: API_KEY, required: true, secret: true }
-    - { env: TTL }
-  dependencies:
-    - name: radarr
-      configs: [{ file: ./configs/.env.radarr, secret: [PASS] }]
-      scripts: { install: 'true' }
+        `settings:
+  - { label: Key, env: API_KEY, required: true, secret: true }
+  - { env: TTL }
+dependencies:
+  - name: radarr
+    configs: [{ file: ./configs/.env.radarr, secret: [PASS] }]
+    scripts: { install: 'true' }
 `,
     );
     assert.deepEqual(service.files[0]?.variables, [
@@ -52,13 +51,13 @@ test('reads settings and dependencies', () => {
 
 test('refuses settings with typos', () => {
     for (const setting of ['{ name: KEY }', '{ env: KEY, secret: yes }', '{ env: KEY, required: "true" }']) {
-        assert.equal(describeService('media', 'ready', `menu: { settings: [${setting}] }`).state, 'invalid', setting);
+        assert.equal(describeService('media', 'ready', `settings: [${setting}]`).state, 'invalid', setting);
     }
 });
 
 test("refuses configs outside the project's folder", () => {
     for (const file of ['/etc/passwd', '../other/.env', 'a/../../x', '']) {
-        const manifest = JSON.stringify({ menu: { dependencies: [{ name: 'a', configs: [{ file }] }] } });
+        const manifest = JSON.stringify({ dependencies: [{ name: 'a', configs: [{ file }] }] });
         assert.equal(describeService('media', 'ready', manifest).state, 'invalid', file);
     }
 });

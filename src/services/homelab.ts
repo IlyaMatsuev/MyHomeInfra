@@ -1,5 +1,5 @@
 import { checkbox, confirm, input } from '@inquirer/prompts';
-import { getConfig } from '../config/config.ts';
+import { initConfig } from '../config/config.ts';
 import type { Service } from '../manifest/manifest.interface.ts';
 import { canRun, canRunFully } from '../manifest/manifest.ts';
 import { readServices } from '../server/files.ts';
@@ -13,7 +13,7 @@ import { uninstallService } from './uninstall.ts';
 const PAGE_SIZE = 20;
 
 export async function installHomelab(): Promise<void> {
-    if (!(await confirm({ message: `Set up the server "${getConfig().host}"?`, default: false }))) {
+    if (!(await confirm({ message: `Set up the server "${initConfig().host}"?`, default: false }))) {
         return;
     }
     if (!(await runPlaybook(['site.yaml', '--tags', 'base,ssh,github'], await getSudoPassword()))) {
@@ -36,7 +36,7 @@ export async function uninstallHomelab(): Promise<void> {
 
     if (services.length) {
         const titles = services.map(({ title }) => title).join(', ');
-        const message = `Uninstall ${titles} from "${getConfig().host}"? The data and settings stay`;
+        const message = `Uninstall ${titles} from "${initConfig().host}"? The data and settings stay`;
         if (!(await confirm({ message, default: false }))) {
             return;
         }
@@ -72,7 +72,7 @@ async function deleteProjects(): Promise<void> {
 }
 
 async function confirmDelete(services: Array<Service>): Promise<boolean> {
-    const { host, projectsDir } = getConfig();
+    const { host, projectsDir } = initConfig();
     console.log(`\nThis can't be undone. To be deleted from "${host}":`);
     for (const { folder } of services) {
         console.log(`  ${projectsDir}/${folder}`);

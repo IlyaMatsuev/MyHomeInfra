@@ -3,6 +3,8 @@ import { isCancel } from '../common/errors.ts';
 
 export interface MenuItem {
     name: string;
+    /** Shown under the menu when the item is highlighted */
+    description?: string;
     run: () => Promise<unknown>;
     /** The reason why the item can't be picked */
     disabled?: string | false;
@@ -47,7 +49,12 @@ async function pickItem(message: string, items: Array<MenuItem>, backName: strin
             pageSize: 20,
             default: current,
             choices: [
-                ...items.map(item => ({ name: item.name, value: getKey(item), disabled: item.disabled || false })),
+                ...items.map(item => ({
+                    name: item.name,
+                    value: getKey(item),
+                    description: item.description,
+                    disabled: item.disabled || false,
+                })),
                 { name: backName, value: BACK },
             ],
         });

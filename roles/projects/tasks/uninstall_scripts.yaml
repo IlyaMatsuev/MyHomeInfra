@@ -1,4 +1,4 @@
-# Runs one project's uninstall scripts, in its folder, with its "env" values from config.yaml
+# Runs the uninstall scripts of one project or of one of its dependencies, in the project's folder, with its "env" values from config.yaml
 
 - name: Uninstall {{ manifest.item.folder }}
   vars:

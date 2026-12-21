@@ -7,9 +7,22 @@ export function showMainMenu(): Promise<void> {
         () => ({
             message: 'MyHome',
             items: [
-                { name: 'Install homelab', run: installHomelab },
-                { name: 'Services', run: showServicesMenu },
-                { name: 'Uninstall homelab', run: uninstallHomelab },
+                {
+                    name: 'Install homelab',
+                    description: 'Sets up the server, then installs the services you pick',
+                    run: installHomelab,
+                },
+                {
+                    name: 'Services',
+                    description: 'Install, uninstall or change the settings of each service',
+                    run: showServicesMenu,
+                },
+                {
+                    name: 'Uninstall homelab',
+                    description:
+                        'Uninstalls all services, then offers to delete their folders with the data. Docker and the server settings stay',
+                    run: uninstallHomelab,
+                },
             ],
         }),
         'Exit',

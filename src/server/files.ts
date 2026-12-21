@@ -1,11 +1,11 @@
-import { getConfig } from '../config/config.ts';
+import { initConfig } from '../config/config.ts';
 import type { Service, ServiceState } from '../manifest/manifest.interface.ts';
 import { describeService } from '../manifest/manifest.ts';
 import { projectPath, quote, readSsh } from './ssh.ts';
 
 /** Reads the state and the manifest of every project in one connection. */
 export function readServices(): Array<Service> {
-    const { repos, projectsDir } = getConfig();
+    const { repos, projectsDir } = initConfig();
     const lines = readSsh(
         `for folder in ${repos.map(({ folder }) => quote(folder)).join(' ')}; do
             path="$(echo ${projectsDir})/$folder"

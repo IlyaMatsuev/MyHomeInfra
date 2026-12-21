@@ -21,34 +21,33 @@ scripts:
   after_install: bash scripts/after_install.sh
   after_uninstall: bash scripts/after_uninstall.sh
 
-# Optional: how the project looks in the menu ("npm run menu")
-menu:
-  # The folder name by default
-  title: My Project
-  # Variables in the project's .env, which is created from .env.example when missing
-  # The comments above a variable in the example are shown as its description
-  settings:
-    - label: API key
-      env: API_KEY
-      # Asked during the installation when it's empty, so leave it empty in the example. False by default
-      required: true
-      # Hidden in the menu. False by default
-      secret: true
-    # Optional values are never asked, they can be changed in the project's settings
-    - label: Cache lifetime (seconds)
-      env: CACHE_TTL
-  # Other apps the project needs, installed before it in this order. Each can be managed separately
-  dependencies:
-    - name: redis
-      title: Redis
-      # Files with the dependency's own variables. All of them can be changed in the menu
-      configs:
-        - file: configs/redis/.env.redis
-          example: configs/redis/.env.redis.example
-          # Optional names of variables that are asked during the installation when empty, or hidden in the menu
-          required: []
-          secret: [REDIS_PASSWORD]
-      # The same scripts as above
-      scripts:
-        install: docker compose up redis -d
-        uninstall: docker compose rm --stop --force redis
+# Available actions and settings to run this service
+# Optional: the project's name, the folder name by default
+title: My Project
+# Variables in the project's .env, which is created from .env.example when missing
+# The comments above a variable in the example are shown as its description
+settings:
+  - label: API key
+    env: API_KEY
+    # Asked during the installation when it's empty, so leave it empty in the example. False by default
+    required: true
+    # Its value is never displayed. False by default
+    secret: true
+  # Optional values are never asked, they can be changed in the project's settings
+  - label: Cache lifetime (seconds)
+    env: CACHE_TTL
+# Other apps the project needs, installed before it in this order. Each can be managed separately
+dependencies:
+  - name: redis
+    title: Redis
+    # Files with the dependency's own variables. All of them can be changed
+    configs:
+      - file: configs/redis/.env.redis
+        example: configs/redis/.env.redis.example
+        # Optional names of variables that are asked during the installation when empty, or never displayed
+        required: []
+        secret: [REDIS_PASSWORD]
+    # The same scripts as above
+    scripts:
+      install: docker compose up redis -d
+      uninstall: docker compose rm --stop --force redis

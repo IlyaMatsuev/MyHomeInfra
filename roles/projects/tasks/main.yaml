@@ -42,7 +42,7 @@
   when: restore_from is defined
 
 - name: Install the projects
-  ansible.builtin.include_tasks: install_with_dependencies.yaml
+  ansible.builtin.include_tasks: install_project.yaml
   loop: "{{ manifests.results | selectattr('content', 'defined') }}"
   loop_control:
     loop_var: project_manifest

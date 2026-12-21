@@ -8,7 +8,7 @@ export const ROOT = join(import.meta.dirname, '../..');
 let config: Config | undefined;
 
 /** Reads config.yaml on the first call */
-export function getConfig(): Config {
+export function initConfig(): Config {
     config ??= readConfig();
     return config;
 }

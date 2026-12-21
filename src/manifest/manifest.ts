@@ -12,8 +12,6 @@ import type {
     Target,
 } from './manifest.interface.ts';
 
-type Menu = NonNullable<ManifestFile['menu']>;
-
 /** Describes a project from its state on the server and the content of its myhome.yaml. */
 export function describeService(folder: string, state: ServiceState, content = ''): Service {
     const service: Service = { folder, state, title: folder, scripts: {}, files: [], dependencies: [] };
@@ -22,13 +20,13 @@ export function describeService(folder: string, state: ServiceState, content = '
     }
 
     try {
-        const { scripts, menu } = (parse(content) ?? {}) as ManifestFile;
+        const { scripts, title, settings, dependencies } = (parse(content) ?? {}) as ManifestFile;
         return {
             ...service,
-            title: menu?.title ?? folder,
+            title: title ?? folder,
             scripts: scripts ?? {},
-            files: readSettings(menu?.settings),
-            dependencies: readList(menu?.dependencies, 'dependencies').map(entry => readDependency(folder, entry)),
+            files: readSettings(settings),
+            dependencies: readList(dependencies, 'dependencies').map(entry => readDependency(folder, entry)),
         };
     } catch (error) {
         return { ...service, state: 'invalid', error: (error as Error).message };
@@ -49,8 +47,8 @@ export function canRunFully(service: Service, name: ScriptName): boolean {
     return [service, ...service.dependencies].every(target => hasScript(target, name));
 }
 
-/** "menu.settings" are variables of the project's .env */
-function readSettings(settings: Menu['settings']): Array<SettingsFileDefinition> {
+/** "settings" are variables of the project's .env */
+function readSettings(settings: ManifestFile['settings']): Array<SettingsFileDefinition> {
     const variables = readList(settings, 'settings').map(({ env, label, required, secret }) => ({
         name: checkName(env),
         label: label ?? env,
@@ -60,7 +58,7 @@ function readSettings(settings: Menu['settings']): Array<SettingsFileDefinition>
     return variables.length ? [{ file: '.env', example: '.env.example', variables, required: [], secret: [] }] : [];
 }
 
-function readDependency(folder: string, entry: NonNullable<Menu['dependencies']>[number]): Dependency {
+function readDependency(folder: string, entry: NonNullable<ManifestFile['dependencies']>[number]): Dependency {
     if (!entry?.name) {
         throw new Error('every dependency needs a "name"');
     }

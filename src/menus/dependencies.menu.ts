@@ -29,16 +29,19 @@ function showDependencyMenu(folder: string, name: string): Promise<void> {
             items: [
                 {
                     name: 'Configs',
+                    description: 'Change the config files, then reinstall to apply them',
                     run: () => showSettingsMenu(dependency, 'Configs', installDependency),
                     disabled: !dependency.files.length && '(none)',
                 },
                 {
                     name: 'Install',
+                    description: 'Runs the install scripts',
                     run: () => installDependency(dependency),
                     disabled: !hasScript(dependency, 'install') && '(no install script)',
                 },
                 {
                     name: 'Uninstall',
+                    description: 'Runs the uninstall scripts. Its data stays on the server',
                     run: () => confirmUninstall([dependency], () => runScripts(dependency, 'uninstall')),
                     disabled: !hasScript(dependency, 'uninstall') && '(no uninstall script)',
                 },

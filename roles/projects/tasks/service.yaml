@@ -57,11 +57,11 @@
       ansible.builtin.set_fact:
         dependency_entry: "{{ dependencies | selectattr('name', 'equalto', dependency) | first }}"
       vars:
-        dependencies: "{{ (manifests.results[0].content | b64decode | from_yaml).menu.dependencies }}"
+        dependencies: "{{ (manifests.results[0].content | b64decode | from_yaml).dependencies }}"
       when: dependency is defined
 
     - name: Run the action's scripts
-      ansible.builtin.include_tasks: "{{ service_action }}_project.yaml"
+      ansible.builtin.include_tasks: "{{ service_action }}_scripts.yaml"
       vars:
         # A dependency has the same "scripts" as a project, so it takes the place of the project's manifest
         manifest: >-

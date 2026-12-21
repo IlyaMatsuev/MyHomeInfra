@@ -60,12 +60,6 @@ To install the homelab or manage its services from an interactive menu, run:
 npm run menu
 ```
 
-- `Install homelab` sets up the server, then installs the services you pick
-- `Services` lists the projects from the config. Each can be installed (also to update and reinstall it), uninstalled, or have its settings changed. The apps it depends on are managed the same way in `Manage dependencies`
-- `Uninstall homelab` uninstalls all services, then offers to delete their folders with all the data. Docker and the server's settings stay
-- `Install` downloads the latest version first. It stops if that conflicts with changes made on the server. It asks only for the required settings that are missing
-- `Uninstall` runs the project's `uninstall` scripts. The project's folder stays on the server
-
 ### Migration
 
 When migrating from another server, use:
@@ -92,7 +86,7 @@ Check its structure in [this example](myhome.example.yaml).
 - The commands run from the project's folder. `_root` scripts are run with sudo
 - The project's `env` values from the config are passed to the scripts as env variables
 - If an `install` command fails, the project's `uninstall` commands are run to roll it back, then the setup stops
-- `menu` describes the project's settings and dependencies for the menu
+- `title`, `settings` and `dependencies` describe the project, its settings and the apps it needs
 - The commands (except `after_` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
 
 With this, you can adjust your homelab infra based only on the projects that you actually need.
@@ -100,13 +94,6 @@ With this, you can adjust your homelab infra based only on the projects that you
 ## 🧑‍💻 Development
 
 The menu is written in TypeScript. `npm run menu` builds it into `dist/` and starts it.
-
-- `src/menus` - what each menu shows
-- `src/services` - installing and uninstalling services, dependencies and the homelab
-- `src/settings` - reading, asking for and saving the projects' settings
-- `src/manifest` - reading `myhome.yaml`
-- `src/server` - running commands, scripts and playbooks on the server
-- `src/config` - reading `config.yaml`
 
 ```shell
 npm run build

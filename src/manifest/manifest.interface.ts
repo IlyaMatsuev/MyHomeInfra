@@ -48,11 +48,9 @@ export interface Service extends Target {
 /** The content of myhome.yaml. It's written by hand, so the lists and names are checked while reading it */
 export interface ManifestFile {
     scripts?: Scripts;
-    menu?: {
-        title?: string;
-        settings?: Array<{ env: string; label?: string; required?: boolean; secret?: boolean }>;
-        dependencies?: Array<{ name: string; title?: string; scripts?: Scripts; configs?: Array<ConfigFileEntry> }>;
-    };
+    title?: string;
+    settings?: Array<{ env: string; label?: string; required?: boolean; secret?: boolean }>;
+    dependencies?: Array<{ name: string; title?: string; scripts?: Scripts; configs?: Array<ConfigFileEntry> }>;
 }
 
 export interface ConfigFileEntry {

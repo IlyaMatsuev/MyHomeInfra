@@ -1,5 +1,5 @@
 import type { SettingDefinition, SettingsFileDefinition, Target } from '../manifest/manifest.interface.ts';
-import { getConfig } from '../config/config.ts';
+import { initConfig } from '../config/config.ts';
 import { readFiles, writeFile } from '../server/files.ts';
 import { readVariables, setVariable } from './env-file.ts';
 import { askSetting } from './prompts.ts';
@@ -32,7 +32,7 @@ export function saveSetting(file: SettingsFile, setting: Setting, value: string)
  * Every answer is saved right away, so a cancelled install continues from the next one.
  */
 export async function prepareSettings(target: Target): Promise<void> {
-    const env = getConfig().repos.find(({ folder }) => folder === target.folder)?.env ?? {};
+    const env = initConfig().repos.find(({ folder }) => folder === target.folder)?.env ?? {};
 
     for (const file of readSettings(target)) {
         if (!file.exists) {

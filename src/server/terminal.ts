@@ -1,14 +1,14 @@
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
-import { getConfig, ROOT } from '../config/config.ts';
+import { initConfig, ROOT } from '../config/config.ts';
 import { projectPath, quote } from './ssh.ts';
 
 /** Runs a playbook in this terminal. Returns true when it succeeded. */
 export function runPlaybook(args: Array<string>, sudoPassword?: string): Promise<boolean> {
     const env: NodeJS.ProcessEnv = { ...process.env, ANSIBLE_BECOME_ASK_PASS: 'false' };
     if (sudoPassword) {
+        // Ansible reads it from the env, so the password is never in the command line or on disk
         env.MYHOME_SUDO_PASSWORD = sudoPassword;
-        env.ANSIBLE_BECOME_PASSWORD_FILE = join(ROOT, 'scripts/sudo_password.sh');
+        args = [...args, '-e', JSON.stringify({ ansible_become_password: "{{ lookup('env', 'MYHOME_SUDO_PASSWORD') }}" })];
     }
     return runInTerminal('ansible-playbook', args, env);
 }
@@ -16,7 +16,7 @@ export function runPlaybook(args: Array<string>, sudoPassword?: string): Promise
 /** Runs a project's script with a terminal, so it can ask for input. Ansible can't do that. */
 export function runInteractive(folder: string, script: string): Promise<boolean> {
     const command = `cd ${projectPath(folder)} && . ~/.nvm/nvm.sh && { ${script}\n}`;
-    return runInTerminal('ssh', ['-t', '-o', 'ConnectTimeout=10', getConfig().host, `bash -c ${quote(command)}`]);
+    return runInTerminal('ssh', ['-t', '-o', 'ConnectTimeout=10', initConfig().host, `bash -c ${quote(command)}`]);
 }
 
 async function runInTerminal(command: string, args: Array<string>, env = process.env): Promise<boolean> {

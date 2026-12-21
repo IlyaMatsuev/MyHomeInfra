@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { getConfig } from '../config/config.ts';
+import { initConfig } from '../config/config.ts';
 
 interface SshResult {
     status: number | null;
@@ -9,7 +9,7 @@ interface SshResult {
 
 /** Runs a command on the server. The input goes through stdin, so secrets don't show up in the process list. */
 export function runSsh(command: string, input = ''): SshResult {
-    const { host } = getConfig();
+    const { host } = initConfig();
     const { status, stdout, stderr, error } = spawnSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', host, command], {
         input,
         encoding: 'utf8',
@@ -28,7 +28,7 @@ export function runSsh(command: string, input = ''): SshResult {
 export function readSsh(command: string, input?: string): string {
     const { status, stdout, stderr } = runSsh(command, input);
     if (status !== 0) {
-        throw new Error(stderr.trim() || `The command on "${getConfig().host}" failed`);
+        throw new Error(stderr.trim() || `The command on "${initConfig().host}" failed`);
     }
     return stdout;
 }
@@ -39,5 +39,5 @@ export function quote(value: string): string {
 
 /** The projects folder isn't quoted, so "~" is expanded on the server, like the Ansible role does. */
 export function projectPath(folder: string): string {
-    return `"$(echo ${getConfig().projectsDir})"/${quote(folder)}`;
+    return `"$(echo ${initConfig().projectsDir})"/${quote(folder)}`;
 }
