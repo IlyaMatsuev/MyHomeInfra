@@ -2,7 +2,6 @@ import { isDeepStrictEqual, parseEnv } from 'node:util';
 import type { EnvVariable } from './env-file.interface.ts';
 
 const VARIABLE_NAME = /^[A-Za-z_]\w*$/;
-// The value is in quotes, possibly on several lines, or takes the rest of the line up to a comment
 const VARIABLE =
     /^([ \t]*(?:export[ \t]+)?([A-Za-z_]\w*)[ \t]*=)(?:[ \t]*(?:"(?:\\.|[^"\\])*"|'[^']*')(?=[ \t]*(?:#|$))|.*?(?=[ \t]+#|$))/gm;
 const VARIABLE_START = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=/;
