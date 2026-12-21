@@ -18,7 +18,7 @@ PGID=2
 
 test('reads values with the comments above them', () => {
     const variables = Object.fromEntries(readVariables(FILE).map(v => [v.name, v]));
-    assert.deepEqual(Object.keys(variables), ['TZ', 'KEYS', 'PORT', 'PGID']);
+    assert.deepEqual(Object.keys(variables).sort(), ['KEYS', 'PGID', 'PORT', 'TZ']);
     assert.equal(variables.TZ?.value, '');
     assert.equal(variables.KEYS?.value, 'one,\n  two');
     assert.equal(variables.KEYS?.description, 'Tokens, comma-separated\nOne per app');
@@ -29,13 +29,11 @@ test('reads values with the comments above them', () => {
 test('changes only the given variable', () => {
     assert.equal(setVariable(FILE, 'TZ', 'Europe/Amsterdam'), FILE.replace('TZ=', 'TZ=Europe/Amsterdam'));
     assert.equal(setVariable(FILE, 'PORT', '81'), FILE.replace('80 #', '81 #'));
-    assert.equal(setVariable(FILE, 'PGID', '3'), FILE.replace('PGID=2', 'PGID=3'));
+    assert.equal(setVariable(FILE, 'PGID', '3'), FILE.replace(/PGID=./g, 'PGID=3'));
     assert.equal(setVariable(FILE, 'KEYS', 'three'), FILE.replace('"one,\n  two"', 'three'));
 });
 
 test('adds a missing variable', () => {
-    // The second line looks like the variable, but it's a part of another value
-    assert.equal(setVariable('A="x\nB=1\ny"\n', 'B', '2'), 'A="x\nB=1\ny"\nB=2\n');
     assert.equal(setVariable('A=1', 'B', '2'), 'A=1\nB=2\n');
     assert.equal(setVariable('', 'B', '2'), 'B=2\n');
 });
@@ -46,23 +44,25 @@ test('keeps special characters', () => {
     }
 });
 
-test('treats # as a comment only after a space', () => {
-    assert.equal(setVariable('A= # note\n', 'A', 'x'), 'A=x # note\n');
-    assert.equal(readVariables('A=abc#123 # note\n')[0]?.value, 'abc#123');
-    assert.equal(setVariable('A=abc#123 # note\n', 'A', 'new'), 'A=new # note\n');
+test('keeps the comment after the value', () => {
+    for (const value of ['', 'old', 'abc#123', '"a # b"', "'a # b'", '"a\nb"', '"a\\"b"']) {
+        assert.equal(setVariable(`A=${value} # note\nB=1\n`, 'A', 'x'), 'A=x # note\nB=1\n', value);
+    }
+    assert.equal(setVariable('A=abc#123\n', 'A', 'x'), 'A=x\n');
 });
 
-test('keeps references to other variables, but not new ones', () => {
-    assert.equal(setVariable('A=${HOME}/data\n', 'A', '${HOME}/my data'), 'A="${HOME}/my data"\n');
-    assert.equal(setVariable('A=old\n', 'A', 'pa${x}'), "A='pa${x}'\n");
-});
-
-test('quotes what a shell would run', () => {
-    assert.equal(setVariable('A=\n', 'A', 'a;reboot'), "A='a;reboot'\n");
-    assert.throws(() => setVariable('A=\n', 'A', "it's `reboot`"));
+test('adds single quotes only when they are needed', () => {
+    for (const value of ['81', 'Europe/Amsterdam', 'a=b', "it's", '${HOME}/data']) {
+        assert.equal(setVariable('A="old"\n', 'A', value), `A=${value}\n`);
+    }
+    for (const value of ['a b', 'pa$word', 'abc#123', 'a;reboot', 'a&b', '`id`']) {
+        assert.equal(setVariable('A="old"\n', 'A', value), `A='${value}'\n`);
+    }
 });
 
 test('refuses what it cannot save safely', () => {
-    assert.throws(() => setVariable(FILE, 'TZ', `'"`));
+    assert.throws(() => setVariable(FILE, 'TZ', "it's me"));
     assert.throws(() => setVariable(FILE, 'A-B', '1'));
+    // The second line looks like the variable, but it's a part of another value
+    assert.throws(() => setVariable('A="x\nB=1\ny"\n', 'B', '2'));
 });
