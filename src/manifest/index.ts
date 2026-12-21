@@ -1,73 +1,70 @@
 import { posix } from 'node:path';
 import * as yaml from 'yaml';
-import { isVariableName } from '../env-file/index.ts';
+import { isValidVariableName } from '../env-file/index.ts';
 import type {
     Dependency,
+    DependencyEntry,
+    InstallationTarget,
     ManifestFile,
+    Project,
+    ProjectState,
     ScriptName,
-    Service,
-    ServiceState,
+    SettingDefinition,
     SettingEntry,
-    SettingsFileDefinition,
-    Target,
+    TargetEntry,
 } from './manifest.interface.ts';
 
-export function describeService(folder: string, state: ServiceState, content = ''): Service {
-    const service: Service = { folder, state, title: folder, scripts: {}, files: [], dependencies: [] };
+const DEFAULT_ENV_FILE = '.env';
+
+export function describeProject(folder: string, state: ProjectState, content = ''): Project {
+    const project: Project = { ...readTarget(folder, folder, {}), state, dependencies: [] };
     if (state !== 'ready') {
-        return service;
+        return project;
     }
 
     try {
-        const { scripts, title, envFile, settings, dependencies } = (yaml.parse(content) ?? {}) as ManifestFile;
+        const manifest = (yaml.parse(content) ?? {}) as ManifestFile;
         return {
-            ...service,
-            title: title ?? folder,
-            scripts: scripts ?? {},
-            files: readSettings(settings, envFile),
-            dependencies: readList(dependencies, 'dependencies').map(entry => readDependency(folder, entry)),
+            ...project,
+            ...readTarget(folder, folder, manifest),
+            dependencies: readList(manifest.dependencies, 'dependencies').map(entry => readDependency(folder, entry)),
         };
     } catch (error) {
-        return { ...service, state: 'invalid', error: (error as Error).message };
+        return { ...project, state: 'invalid', error: (error as Error).message };
     }
 }
 
-export function hasScript(target: Target, name: ScriptName): boolean {
+export function hasScript(target: InstallationTarget, name: ScriptName): boolean {
     return Boolean(target.scripts[name] || target.scripts[`${name}_root`]);
 }
 
-/** True when the service or one of its dependencies has the script. */
-export function canRun(service: Service, name: ScriptName): boolean {
-    return [service, ...service.dependencies].some(target => hasScript(target, name));
+export function hasAnyScript(project: Project, name: ScriptName): boolean {
+    return [project, ...project.dependencies].some(target => hasScript(target, name));
 }
 
-/** True when the service and all its dependencies have the script. */
-export function canRunFully(service: Service, name: ScriptName): boolean {
-    return [service, ...service.dependencies].every(target => hasScript(target, name));
+function readTarget(folder: string, name: string, { title, scripts, envFile, settings }: TargetEntry): InstallationTarget {
+    return {
+        folder,
+        title: title ?? name,
+        scripts: scripts ?? {},
+        envFile: checkPath(envFile ?? DEFAULT_ENV_FILE),
+        settings: readList(settings, 'settings').map(readSetting),
+    };
 }
 
-/** "settings" are variables of "envFile", ".env" by default. Its example is next to it, e.g. ".env.redis.example" */
-function readSettings(settings: Array<SettingEntry> | undefined, envFile = '.env'): Array<SettingsFileDefinition> {
-    const variables = readList(settings, 'settings').map(({ env, label, required, secret }) => ({
+function readDependency(folder: string, entry: DependencyEntry): Dependency {
+    if (!entry?.name) {
+        throw new Error('every dependency needs a "name"');
+    }
+    return { ...readTarget(folder, entry.name, entry), dependencyName: entry.name };
+}
+
+function readSetting({ env, label, required, secret }: SettingEntry): SettingDefinition {
+    return {
         name: checkName(env),
         label: label ?? env,
         required: checkFlag(required, 'required'),
         secret: checkFlag(secret, 'secret'),
-    }));
-    const file = checkPath(envFile);
-    return variables.length ? [{ file, example: `${file}.example`, variables }] : [];
-}
-
-function readDependency(folder: string, entry: NonNullable<ManifestFile['dependencies']>[number]): Dependency {
-    if (!entry?.name) {
-        throw new Error('every dependency needs a "name"');
-    }
-    return {
-        folder,
-        dependency: entry.name,
-        title: entry.title ?? entry.name,
-        scripts: entry.scripts ?? {},
-        files: readSettings(entry.settings, entry.envFile),
     };
 }
 
@@ -79,13 +76,12 @@ function readList<T>(value: Array<T> | null | undefined, name: string): Array<T>
 }
 
 function checkName(name: string): string {
-    if (!isVariableName(name)) {
+    if (!isValidVariableName(name)) {
         throw new Error(`"${name}" is not a valid variable name`);
     }
     return name;
 }
 
-/** "yes" is a text in YAML 1.2. It's an error, so that a secret is never shown because of it. */
 function checkFlag(value: boolean | null | undefined, name: string): boolean {
     if (typeof (value ?? false) !== 'boolean') {
         throw new Error(`"${name}" has to be true or false, not "${value}"`);
@@ -93,9 +89,8 @@ function checkFlag(value: boolean | null | undefined, name: string): boolean {
     return value ?? false;
 }
 
-/** The paths come from the project, they can't lead out of its folder. */
 function checkPath(path: string): string {
-    const normalized = posix.normalize(String(path ?? ''));
+    const normalized = posix.normalize(String(path));
     if (!path || posix.isAbsolute(normalized) || normalized === '.' || normalized.split('/')[0] === '..') {
         throw new Error(`"${path}" has to be a file inside the project`);
     }

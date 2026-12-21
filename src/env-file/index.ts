@@ -1,32 +1,40 @@
 import { isDeepStrictEqual, parseEnv } from 'node:util';
-import type { EnvVariable } from '../setting/setting.interface.ts';
+import type { EnvVariable } from './env-file.interface.ts';
 
-export function isVariableName(name: unknown): boolean {
-    return typeof name === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+const VARIABLE_NAME = /^[A-Za-z_]\w*$/;
+// The value is in quotes, possibly on several lines, or takes the rest of the line up to a comment
+const VARIABLE =
+    /^([ \t]*(?:export[ \t]+)?([A-Za-z_]\w*)[ \t]*=)(?:[ \t]*(?:"(?:\\.|[^"\\])*"|'[^']*')(?=[ \t]*(?:#|$))|.*?(?=[ \t]+#|$))/gm;
+const VARIABLE_START = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=/;
+// Docker Compose and bash would change these characters without quotes. "${NAME}" is a reference to another variable
+const NEEDS_QUOTES = /[\s#&|;<>()`"\\]|\$(?!\{)/;
+
+export function isValidVariableName(name: unknown): boolean {
+    return typeof name === 'string' && VARIABLE_NAME.test(name);
 }
 
 export function readVariables(text: string): Array<EnvVariable> {
-    return Object.entries(parseEnv(text)).map(([name, value = '']) => ({ name, value, description: findComments(text, name) }));
+    return Object.entries(parseEnv(text)).map(([name, value = '']) => ({ name, value, comments: findComments(text, name) }));
 }
 
-/** Changes one variable and nothing else in the file, or adds it at the end. */
 export function setVariable(text: string, name: string, value: string): string {
-    if (!isVariableName(name)) {
+    if (!isValidVariableName(name)) {
         throw new Error(`"${name}" is not a valid variable name`);
     }
 
-    const formatted = formatValue(value);
-    // The whole value: in quotes, possibly on several lines, or the rest of the line up to a comment
-    const existing = new RegExp(
-        `^([ \\t]*(?:export[ \\t]+)?${name}[ \\t]*=)(?:[ \\t]*(?:"(?:\\\\.|[^"\\\\])*"|'[^']*')(?=[ \\t]*(?:#|$))|.*?(?=[ \\t]+#|$))`,
-        'gm',
-    );
-    const result =
-        text.search(existing) >= 0
-            ? text.replace(existing, (_, start: string) => start + formatted)
-            : `${text && text.replace(/\n?$/, '\n')}${name}=${formatted}\n`;
+    const formatted = NEEDS_QUOTES.test(value) ? `'${value}'` : value;
+    let found = false;
+    let result = text.replace(VARIABLE, (variable: string, start: string, variableName: string) => {
+        if (variableName !== name) {
+            return variable;
+        }
+        found = true;
+        return start + formatted;
+    });
+    if (!found) {
+        result = `${text && text.replace(/\n?$/, '\n')}${name}=${formatted}\n`;
+    }
 
-    // Never save a file where something else changed
     if (!isDeepStrictEqual({ ...parseEnv(result) }, { ...parseEnv(text), [name]: value })) {
         throw new Error(`Can't change ${name} without breaking the file, edit it by hand`);
     }
@@ -35,19 +43,13 @@ export function setVariable(text: string, name: string, value: string): string {
 
 function findComments(text: string, name: string): string {
     const lines = text.split(/\r?\n/);
-    const assignment = new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=`);
     const above = lines.slice(
         0,
-        lines.findLastIndex(line => assignment.test(line)),
+        lines.findLastIndex(line => VARIABLE_START.exec(line)?.[1] === name),
     );
     const firstComment = above.findLastIndex(line => !line.trim().startsWith('#')) + 1;
     return above
         .slice(firstComment)
         .map(line => line.trim().replace(/^#+\s?/, ''))
         .join('\n');
-}
-
-function formatValue(value: string): string {
-    // Docker Compose and bash would change these characters without quotes. "${NAME}" is a reference to another variable
-    return /[\s#&|;<>()`"\\]|\$(?!\{)/.test(value) ? `'${value}'` : value;
 }

@@ -21,7 +21,7 @@ test('reads values with the comments above them', () => {
     assert.deepEqual(Object.keys(variables).sort(), ['KEYS', 'PGID', 'PORT', 'TZ']);
     assert.equal(variables.TZ?.value, '');
     assert.equal(variables.KEYS?.value, 'one,\n  two');
-    assert.equal(variables.KEYS?.description, 'Tokens, comma-separated\nOne per app');
+    assert.equal(variables.KEYS?.comments, 'Tokens, comma-separated\nOne per app');
     assert.equal(variables.PORT?.value, '80');
     assert.equal(variables.PGID?.value, '2');
 });
@@ -63,6 +63,8 @@ test('adds single quotes only when they are needed', () => {
 test('refuses what it cannot save safely', () => {
     assert.throws(() => setVariable(FILE, 'TZ', "it's me"));
     assert.throws(() => setVariable(FILE, 'A-B', '1'));
-    // The second line looks like the variable, but it's a part of another value
-    assert.throws(() => setVariable('A="x\nB=1\ny"\n', 'B', '2'));
+});
+
+test('ignores lines of other values that look like the variable', () => {
+    assert.equal(setVariable('A="x\nB=1\ny"\n', 'B', '2'), 'A="x\nB=1\ny"\nB=2\n');
 });

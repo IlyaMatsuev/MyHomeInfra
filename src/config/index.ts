@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Config, ConfigFile } from './config.interface.ts';
 
-export const ROOT = join(import.meta.dirname, '../..');
+// npm runs the scripts from the root of the repository
+const CONFIG_PATH = 'group_vars/homelab/config.yaml';
 
 let config: Config | undefined;
 
@@ -13,7 +13,7 @@ export function initConfig(): Config {
 }
 
 function readConfig(): Config {
-    if (!existsSync(join(ROOT, 'group_vars/homelab/config.yaml'))) {
+    if (!existsSync(CONFIG_PATH)) {
         throw new Error('There is no config.yaml yet. Run "npm run setup" and fill in your values first');
     }
     return toConfig(readAnsibleVariables());
@@ -23,7 +23,6 @@ function readAnsibleVariables(): ConfigFile {
     const message = '{{ {"ssh": ssh | default({}), "projects": projects | default({})} }}';
     const args = ['homelab', '-m', 'debug', '-a', JSON.stringify({ msg: message }), '-e', 'ansible_host=localhost'];
     const { stdout, stderr, error } = spawnSync('ansible', args, {
-        cwd: ROOT,
         encoding: 'utf8',
         env: {
             ...process.env,
@@ -59,14 +58,5 @@ export function toConfig({ ssh, projects }: ConfigFile): Config {
     if (!ssh?.alias || !projects?.dir || !projects.repos?.length) {
         throw new Error('config.yaml needs "ssh.alias", "projects.dir" and "projects.repos"');
     }
-    return {
-        host: ssh.alias,
-        projectsDir: projects.dir,
-        repos: projects.repos.map(repo => ({ ...repo, env: toEnv(repo.env) })),
-    };
-}
-
-function toEnv(env: Record<string, unknown> | null | undefined): Record<string, string> {
-    const values = Object.entries(env ?? {}).map(([name, value]) => [name, String(value ?? '')] as const);
-    return Object.fromEntries(values.filter(([, value]) => value));
+    return { sshHost: ssh.alias, projects: { dir: projects.dir, repos: projects.repos } };
 }
