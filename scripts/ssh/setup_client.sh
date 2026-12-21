@@ -52,14 +52,12 @@ CONFIG_PATH="$HOME/.ssh/config"
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
 
-# Generate SSH key
 if [ -f "$KEY_PATH" ]; then
   echo "Skipped key generation: $KEY_PATH already exists"
 else
   ssh-keygen -t ed25519 -C "$(whoami)@$(hostname)" -f "$KEY_PATH"
 fi
 
-# Add hosts config in ~/.ssh/config
 add_host() {
   if grep -qE "^Host[[:space:]]+$1$" "$CONFIG_PATH" 2>/dev/null; then
     echo "Skipped \"$CONFIG_PATH\": host \"$1\" already exists"
@@ -92,7 +90,6 @@ else
 fi
 chmod 600 "$CONFIG_PATH"
 
-# Copy the public key to the server
 if ! ssh-copy-id -i "$KEY_PATH.pub" "$SERVER_USER@$SERVER_IP"; then
   echo "Error: could not copy the key. If password authentication is already disabled on the server, add the key there manually and run this script:" >&2
   echo "  mkdir -p ~/.ssh && echo '$(cat "$KEY_PATH.pub")' >> ~/.ssh/authorized_keys" >&2

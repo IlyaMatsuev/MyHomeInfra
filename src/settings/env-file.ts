@@ -61,7 +61,6 @@ function findAssignments(text: string): Array<Assignment> {
     });
 }
 
-/** The comment lines right above the line at the position */
 function findComments(text: string, position: number): string {
     const lines = text.slice(0, position).split(/\r?\n/).slice(0, -1);
     const firstComment = lines.findLastIndex(line => !line.trim().startsWith('#')) + 1;

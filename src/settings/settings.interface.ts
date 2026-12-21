@@ -1,6 +1,5 @@
 import type { SettingDefinition } from '../manifest/manifest.interface.ts';
 
-/** A variable as it's written in a settings file */
 export interface EnvVariable {
     name: string;
     value: string;
@@ -13,7 +12,6 @@ export interface Setting extends SettingDefinition, EnvVariable {
     example: string;
 }
 
-/** A settings file of a project on the server */
 export interface SettingsFile {
     folder: string;
     file: string;

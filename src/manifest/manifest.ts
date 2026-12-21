@@ -2,17 +2,16 @@ import { posix } from 'node:path';
 import { parse } from 'yaml';
 import { isVariableName } from '../settings/env-file.ts';
 import type {
-    ConfigFileEntry,
     Dependency,
     ManifestFile,
     ScriptName,
     Service,
     ServiceState,
+    SettingEntry,
     SettingsFileDefinition,
     Target,
 } from './manifest.interface.ts';
 
-/** Describes a project from its state on the server and the content of its myhome.yaml. */
 export function describeService(folder: string, state: ServiceState, content = ''): Service {
     const service: Service = { folder, state, title: folder, scripts: {}, files: [], dependencies: [] };
     if (state !== 'ready') {
@@ -20,12 +19,12 @@ export function describeService(folder: string, state: ServiceState, content = '
     }
 
     try {
-        const { scripts, title, settings, dependencies } = (parse(content) ?? {}) as ManifestFile;
+        const { scripts, title, envFile, settings, dependencies } = (parse(content) ?? {}) as ManifestFile;
         return {
             ...service,
             title: title ?? folder,
             scripts: scripts ?? {},
-            files: readSettings(settings),
+            files: readSettings(settings, envFile),
             dependencies: readList(dependencies, 'dependencies').map(entry => readDependency(folder, entry)),
         };
     } catch (error) {
@@ -47,15 +46,16 @@ export function canRunFully(service: Service, name: ScriptName): boolean {
     return [service, ...service.dependencies].every(target => hasScript(target, name));
 }
 
-/** "settings" are variables of the project's .env */
-function readSettings(settings: ManifestFile['settings']): Array<SettingsFileDefinition> {
+/** "settings" are variables of "envFile", ".env" by default. Its example is next to it, e.g. ".env.redis.example" */
+function readSettings(settings: Array<SettingEntry> | undefined, envFile = '.env'): Array<SettingsFileDefinition> {
     const variables = readList(settings, 'settings').map(({ env, label, required, secret }) => ({
         name: checkName(env),
         label: label ?? env,
         required: checkFlag(required, 'required'),
         secret: checkFlag(secret, 'secret'),
     }));
-    return variables.length ? [{ file: '.env', example: '.env.example', variables, required: [], secret: [] }] : [];
+    const file = checkPath(envFile);
+    return variables.length ? [{ file, example: `${file}.example`, variables }] : [];
 }
 
 function readDependency(folder: string, entry: NonNullable<ManifestFile['dependencies']>[number]): Dependency {
@@ -67,16 +67,7 @@ function readDependency(folder: string, entry: NonNullable<ManifestFile['depende
         dependency: entry.name,
         title: entry.title ?? entry.name,
         scripts: entry.scripts ?? {},
-        files: readList(entry.configs, 'configs').map(readConfigFile),
-    };
-}
-
-function readConfigFile({ file, example, required, secret }: ConfigFileEntry): SettingsFileDefinition {
-    return {
-        file: checkPath(file),
-        example: example && checkPath(example),
-        required: readList(required, 'required').map(checkName),
-        secret: readList(secret, 'secret').map(checkName),
+        files: readSettings(entry.settings, entry.envFile),
     };
 }
 

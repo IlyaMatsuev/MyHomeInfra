@@ -56,7 +56,6 @@
         - name: Copy the state
           when: old_project.stdout_lines | length == 1 and not ansible_check_mode
           block:
-            # Drops state files to migrate that are included in git
             # Archives with sudo, then updates permissions with access to the user
             - name: Archive the state on the old server
               ansible.builtin.shell: |

@@ -1,15 +1,14 @@
-import type { SettingDefinition, SettingsFileDefinition, Target } from '../manifest/manifest.interface.ts';
+import type { SettingsFileDefinition, Target } from '../manifest/manifest.interface.ts';
 import { initConfig } from '../config/config.ts';
 import { readFiles, writeFile } from '../server/files.ts';
 import { readVariables, setVariable } from './env-file.ts';
 import { askSetting } from './prompts.ts';
 import type { EnvVariable, Setting, SettingsFile } from './settings.interface.ts';
 
-/** Reads the settings of a service or the configs of a dependency from the server. */
 export function readSettings({ folder, files }: Target): Array<SettingsFile> {
     const contents = readFiles(
         folder,
-        files.flatMap(({ file, example }) => [file, example ?? file]),
+        files.flatMap(({ file, example }) => [file, example]),
     );
 
     return files.map((definition, i) => {
@@ -51,22 +50,11 @@ export async function prepareSettings(target: Target): Promise<void> {
 function describeSettings(definition: SettingsFileDefinition, text: string, example: string): Array<Setting> {
     const current = indexByName(readVariables(text));
     const examples = indexByName(readVariables(example));
-    const definitions = definition.variables ?? defineAll(definition, [...current.keys(), ...examples.keys()]);
-
-    return definitions.map(setting => ({
+    return definition.variables.map(setting => ({
         ...setting,
         value: current.get(setting.name)?.value ?? '',
         example: examples.get(setting.name)?.value ?? '',
         description: examples.get(setting.name)?.description || current.get(setting.name)?.description || '',
-    }));
-}
-
-function defineAll({ required, secret }: SettingsFileDefinition, names: Array<string>): Array<SettingDefinition> {
-    return [...new Set([...names, ...required])].map(name => ({
-        name,
-        label: name,
-        required: required.includes(name),
-        secret: secret.includes(name),
     }));
 }
 

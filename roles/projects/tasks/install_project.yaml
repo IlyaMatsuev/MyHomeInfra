@@ -4,22 +4,22 @@
   vars:
     manifest_file: "{{ project_manifest.content | b64decode | from_yaml | default({}, true) }}"
     dependencies: "{{ manifest_file.dependencies | default([], true) }}"
+    # "envFile" (".env" by default) of the project and of each dependency that has settings
     settings_files: >-
-      {{ ([{'file': '.env', 'example': '.env.example'}] if manifest_file.settings | default([], true) else [])
-         + (dependencies | map(attribute='configs', default=[]) | map('default', [], true) | flatten(levels=1)
-            | selectattr('example', 'defined')) }}
+      {{ ([manifest_file] + dependencies) | selectattr('settings', 'defined') | selectattr('settings')
+         | map(attribute='envFile', default='.env') | map('default', '.env', true) | unique }}
   block:
     # The scripts may need these files. The menu creates them the same way
     - name: Create the missing settings files from their examples
       ansible.builtin.shell:
         cmd: |
-          [ ! -e {{ item.file | quote }} ] && [ -e {{ item.example | quote }} ] || exit 0
+          [ ! -e {{ item | quote }} ] && [ -e {{ (item ~ '.example') | quote }} ] || exit 0
           umask 077
-          cp {{ item.example | quote }} {{ item.file | quote }} && echo CREATED
+          cp {{ (item ~ '.example') | quote }} {{ item | quote }} && echo CREATED
         chdir: "{{ projects_path.stdout }}/{{ project_manifest.item.folder }}"
       loop: "{{ settings_files }}"
       loop_control:
-        label: "{{ item.file }}"
+        label: "{{ item }}"
       register: settings_created
       changed_when: "'CREATED' in settings_created.stdout"
 

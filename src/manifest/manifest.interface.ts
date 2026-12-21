@@ -10,19 +10,15 @@ export interface SettingDefinition {
     secret: boolean;
 }
 
-/** A settings file of a project */
 export interface SettingsFileDefinition {
     file: string;
-    example?: string;
-    /** The variables to show. All variables of the file when it's not set */
-    variables?: Array<SettingDefinition>;
-    required: Array<string>;
-    secret: Array<string>;
+    // <file>.example
+    example: string;
+    variables: Array<SettingDefinition>;
 }
 
 /** Something that can be installed: a service or one of its dependencies */
 export interface Target {
-    /** The project's folder */
     folder: string;
     title: string;
     scripts: Scripts;
@@ -49,13 +45,14 @@ export interface Service extends Target {
 export interface ManifestFile {
     scripts?: Scripts;
     title?: string;
-    settings?: Array<{ env: string; label?: string; required?: boolean; secret?: boolean }>;
-    dependencies?: Array<{ name: string; title?: string; scripts?: Scripts; configs?: Array<ConfigFileEntry> }>;
+    envFile?: string;
+    settings?: Array<SettingEntry>;
+    dependencies?: Array<{ name: string; title?: string; scripts?: Scripts; envFile?: string; settings?: Array<SettingEntry> }>;
 }
 
-export interface ConfigFileEntry {
-    file: string;
-    example?: string;
-    required?: Array<string>;
-    secret?: Array<string>;
+export interface SettingEntry {
+    env: string;
+    label?: string;
+    required?: boolean;
+    secret?: boolean;
 }

@@ -35,7 +35,8 @@ test('reads settings and dependencies', () => {
   - { env: TTL }
 dependencies:
   - name: radarr
-    configs: [{ file: ./configs/.env.radarr, secret: [PASS] }]
+    envFile: ./configs/.env.radarr
+    settings: [{ env: PASS, secret: true }]
     scripts: { install: 'true' }
 `,
     );
@@ -44,7 +45,13 @@ dependencies:
         { name: 'TTL', label: 'TTL', required: false, secret: false },
     ]);
     assert.equal(service.dependencies[0]?.title, 'radarr');
-    assert.equal(service.dependencies[0]?.files[0]?.file, 'configs/.env.radarr');
+    assert.deepEqual(service.dependencies[0]?.files, [
+        {
+            file: 'configs/.env.radarr',
+            example: 'configs/.env.radarr.example',
+            variables: [{ name: 'PASS', label: 'PASS', required: false, secret: true }],
+        },
+    ]);
     assert.equal(canRun(service, 'install'), true);
     assert.equal(canRun(service, 'uninstall'), false);
 });
@@ -55,9 +62,9 @@ test('refuses settings with typos', () => {
     }
 });
 
-test("refuses configs outside the project's folder", () => {
+test("refuses env files outside the project's folder", () => {
     for (const file of ['/etc/passwd', '../other/.env', 'a/../../x', '']) {
-        const manifest = JSON.stringify({ dependencies: [{ name: 'a', configs: [{ file }] }] });
+        const manifest = JSON.stringify({ dependencies: [{ name: 'a', envFile: file, settings: [{ env: 'A' }] }] });
         assert.equal(describeService('media', 'ready', manifest).state, 'invalid', file);
     }
 });
