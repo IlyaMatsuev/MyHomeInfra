@@ -103,9 +103,11 @@ npm run eslint ./
 npm run prettier ./
 ```
 
-The end-to-end tests run the playbooks and the menu against a throwaway Debian VM, never your server. They need [Lima](https://lima-vm.io/) (`brew install lima`):
+The end-to-end tests run the playbooks and the menu against a throwaway Debian VM. It requires [Lima](https://lima-vm.io/):
 
 ```shell
+brew install lima
+
 npm run test:e2e
 # Keep the VM and reuse it next time, e.g. to run a single spec
 KEEP_VM=1 npm run test:e2e menu

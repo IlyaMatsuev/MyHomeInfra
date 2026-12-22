@@ -1,2 +1,6 @@
 #!/bin/bash
+
+# The tests put this folder first in PATH, so the menu and Ansible run this instead of the real ssh.
+# It uses e2e/ssh_config, which only allows the VM, instead of ~/.ssh/config.
+
 exec /usr/bin/ssh -F "$(dirname "$0")/../ssh_config" "$@"

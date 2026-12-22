@@ -8,6 +8,7 @@ export const SPACE = ' ';
 
 const DEFAULT_TIMEOUT = 60 * 1000;
 const POLL_INTERVAL = 50;
+// Node can't open a pseudo terminal itself, and Python is already installed for Ansible
 const RUN_IN_PSEUDO_TERMINAL = 'import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))';
 
 export function startInTerminal(command: Array<string>, env: NodeJS.ProcessEnv): Terminal {

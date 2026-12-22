@@ -39,7 +39,10 @@ test('installs the homelab', async () => {
     menu.send(`blue${ENTER}`);
     await menu.waitFor('Demo project is installed');
 
-    assert.equal(runOnVm(`cat ${PROJECT_PATH}/.env`), `# Who the demo greets\nDEMO_NAME=Homer\nDEMO_TOKEN=${SECRET}\nDEMO_COLOR=blue`);
+    assert.equal(
+        runOnVm(`cat ${PROJECT_PATH}/.env`),
+        `# Who the demo greets\nDEMO_NAME=Homer\nDEMO_TOKEN=${SECRET}\nDEMO_MESSAGE="Welcome home"\nDEMO_COLOR=blue`,
+    );
 });
 
 test('shows the settings without the secret', async () => {
@@ -48,6 +51,7 @@ test('shows the settings without the secret', async () => {
     await pick('Demo project', 'Settings');
     await menu.waitFor('Name: Homer');
     await menu.waitFor('Token: ****');
+    await menu.waitFor('Message: Welcome home');
     menu.send(`Back${ENTER}`);
     await pick('Demo project', 'Back');
     await pick('Services', 'Back');

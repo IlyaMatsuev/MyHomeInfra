@@ -1,4 +1,3 @@
-# Has every section of the real config, so nothing falls back to it
 dns:
   domain:
 
