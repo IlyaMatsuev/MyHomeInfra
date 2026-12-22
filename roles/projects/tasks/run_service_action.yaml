@@ -1,0 +1,70 @@
+- name: Check the service and the action
+  ansible.builtin.assert:
+    that:
+      - service in (projects.repos | map(attribute='folder'))
+      - service is match('^[A-Za-z0-9_][A-Za-z0-9_.-]*$')
+      - service_action in ['clone', 'install', 'uninstall', 'delete']
+    fail_msg: "Unknown service or action: {{ service }}, {{ service_action }}"
+    quiet: true
+
+- name: Capture the absolute projects folder path
+  ansible.builtin.shell: echo {{ projects.dir }}
+  register: projects_path
+  changed_when: false
+  check_mode: false
+
+- name: Download the project
+  vars:
+    project: "{{ projects.repos | selectattr('folder', 'equalto', service) | first }}"
+    project_path: "{{ projects_path.stdout }}/{{ service }}"
+  when: service_action == 'clone'
+  block:
+    - name: Clone the project
+      ansible.builtin.git:
+        repo: "{{ project.url }}"
+        dest: "{{ project_path }}"
+        update: false
+      register: clone
+
+    - name: Pull the latest version
+      ansible.builtin.command:
+        cmd: git pull --ff-only
+        chdir: "{{ project_path }}"
+      environment:
+        LC_ALL: C
+      register: pull
+      changed_when: "'Already up to date' not in pull.stdout"
+      when: clone is not changed
+
+- name: Run the project's scripts
+  when: service_action in ['install', 'uninstall']
+  block:
+    - name: Read the project's MyHome manifest
+      ansible.builtin.slurp:
+        src: "{{ projects_path.stdout }}/{{ item.folder }}/myhome.yaml"
+      loop: "{{ projects.repos | selectattr('folder', 'equalto', service) }}"
+      loop_control:
+        label: "{{ item.folder }}"
+      register: manifests
+
+    - name: Find the dependency
+      ansible.builtin.set_fact:
+        dependency_entry: "{{ dependencies | selectattr('name', 'equalto', dependency) | first }}"
+      vars:
+        dependencies: "{{ (manifests.results[0].content | b64decode | from_yaml).dependencies }}"
+      when: dependency is defined
+
+    - name: Run the action's scripts
+      ansible.builtin.include_tasks: "scripts_{{ service_action }}.yaml"
+      vars:
+        # A dependency has the same "scripts" as a project, so it takes the place of the project's manifest
+        manifest: >-
+          {{ manifests.results[0] if dependency is not defined
+             else manifests.results[0] | combine({'content': dependency_entry | to_json | b64encode}) }}
+
+# Files of container users can only be deleted with sudo
+- name: Delete the project's folder
+  ansible.builtin.command: rm -rf --one-file-system -- {{ (projects_path.stdout ~ '/' ~ service) | quote }}
+  become: true
+  when: service_action == 'delete'
+  changed_when: true

@@ -94,4 +94,3 @@
   changed_when: false
   # Skip in --check mode since it wouldn't be installed on a fresh server
   when: not ansible_check_mode
-

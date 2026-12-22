@@ -45,5 +45,5 @@
   ansible.builtin.include_tasks: install_project.yaml
   loop: "{{ manifests.results | selectattr('content', 'defined') }}"
   loop_control:
-    loop_var: manifest
-    label: "{{ manifest.item.folder }}"
+    loop_var: project_manifest
+    label: "{{ project_manifest.item.folder }}"

@@ -1,59 +1,37 @@
-# Runs one project's scripts, in its folder, with its "env" values from config.yaml.
-# A failed installation is rolled back with the project's "uninstall" script
+# Installs a project and its dependencies
 
-- name: Install {{ manifest.item.folder }}
+- name: Install {{ project_manifest.item.folder }} with its dependencies
   vars:
-    project: "{{ manifest.item }}"
-    scripts: "{{ (manifest.content | b64decode | from_yaml).scripts | default({}) }}"
-    project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
-  environment: "{{ project.env | default({}) }}"
+    manifest_file: "{{ project_manifest.content | b64decode | from_yaml | default({}, true) }}"
+    dependencies: "{{ manifest_file.dependencies | default([], true) }}"
+    settings_files: >-
+      {{ ([manifest_file] + dependencies) | selectattr('settings', 'defined') | selectattr('settings')
+         | map(attribute='envFile', default='.env') | map('default', '.env', true) | unique }}
   block:
-    # nvm is loaded for projects that run npm in their scripts
-    - name: Run the install script
+    - name: Create the missing settings files from their examples
       ansible.builtin.shell:
         cmd: |
-          . ~/.nvm/nvm.sh || exit 1
-          {{ scripts.install }}
-        chdir: "{{ project_path }}"
-        executable: /bin/bash
-      when: scripts.install is defined
+          [ ! -e {{ item | quote }} ] && [ -e {{ (item ~ '.example') | quote }} ] || exit 0
+          umask 077
+          cp {{ (item ~ '.example') | quote }} {{ item | quote }} && echo CREATED
+        chdir: "{{ projects_path.stdout }}/{{ project_manifest.item.folder }}"
+      loop: "{{ settings_files }}"
+      loop_control:
+        label: "{{ item }}"
+      register: settings_created
+      changed_when: "'CREATED' in settings_created.stdout"
 
-    - name: Run the root install script
-      ansible.builtin.shell:
-        cmd: "{{ scripts.install_root }}"
-        chdir: "{{ project_path }}"
-        executable: /bin/bash
-      become: true
-      when: scripts.install_root is defined
+    - name: Install the dependencies
+      ansible.builtin.include_tasks: scripts_install.yaml
+      vars:
+        # A dependency has the same "scripts" as a project, so it takes the place of the project's manifest
+        manifest: "{{ project_manifest | combine({'content': dependency_entry | to_json | b64encode}) }}"
+      loop: "{{ dependencies }}"
+      loop_control:
+        loop_var: dependency_entry
+        label: "{{ dependency_entry.name }}"
 
-  rescue:
-    - name: Keep the error
-      ansible.builtin.set_fact:
-        install_error: "{{ ansible_failed_result }}"
-
-    - name: Roll back with the uninstall script
-      ansible.builtin.shell:
-        cmd: |
-          . ~/.nvm/nvm.sh || exit 1
-          {{ scripts.uninstall }}
-        chdir: "{{ project_path }}"
-        executable: /bin/bash
-      when: scripts.uninstall is defined
-      # Ignore error in this step to report only the original error
-      ignore_errors: true
-
-    - name: Roll back with the root uninstall script
-      ansible.builtin.shell:
-        cmd: "{{ scripts.uninstall_root }}"
-        chdir: "{{ project_path }}"
-        executable: /bin/bash
-      become: true
-      when: scripts.uninstall_root is defined
-      # Ignore error in this step to report only the original error
-      ignore_errors: true
-
-    - name: Stop
-      ansible.builtin.fail:
-        msg: |-
-          {{ project.folder }} failed to install:
-          {{ install_error.stderr | default(install_error.msg, true) }}
+    - name: Install the project
+      ansible.builtin.include_tasks: scripts_install.yaml
+      vars:
+        manifest: "{{ project_manifest }}"

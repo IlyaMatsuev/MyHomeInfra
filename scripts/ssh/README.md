@@ -19,7 +19,7 @@ npm run ssh:setup:client
 > If you want to use the SSH connection over the Internet, consider setting a custom `ssh.public_port` like `2222` instead of `22` for a better disguise.
 
 2. Set up the server with Ansible, which connects through `ssh.alias` (the `ansible_host` in [inventory.yaml](../../inventory.yaml)).
-The `base` role installs `fail2ban`, the `ssh` role disables password and root login and allows only the user Ansible connects as:
+   The `base` role installs `fail2ban`, the `ssh` role disables password and root login and allows only the user Ansible connects as:
 
 ```shell
 npm run infra:install

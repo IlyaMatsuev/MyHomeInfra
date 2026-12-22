@@ -1,0 +1,10 @@
+# Runs a service action for each project from "projects.repos" in the menu
+# $ ansible-playbook service.yaml -e service=my-home-hub -e service_action=clone|install|uninstall|delete [-e dependency=<name>]
+- name: Manage a service
+  hosts: homelab
+  gather_facts: false
+  tasks:
+    - name: Run the action
+      ansible.builtin.import_role:
+        name: projects
+        tasks_from: run_service_action

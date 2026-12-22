@@ -22,6 +22,12 @@ Install "yq" for reading yaml files from the scripts:
 brew install yq
 ```
 
+Install the dependencies:
+
+```shell
+npm install
+```
+
 Copy the config file and fill in your details (ssh, dns, git, projects):
 
 ```shell
@@ -46,6 +52,13 @@ npm run infra:install
 
 On the first run, it prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then clones the projects into `~/projects` and installs them (see below).
 
+### Menu
+
+To install the homelab or manage its services from an interactive menu, run:
+
+```shell
+npm run menu
+```
 
 ### Migration
 
@@ -54,7 +67,7 @@ When migrating from another server, use:
 ```shell
 npm run migrate <old server: SSH alias or user@host>
 # Dry run
-npm run migrate:check -- <old server>
+npm run migrate:check <old server>
 ```
 
 On top of the installation, it will also copy the data, settings and configs (`state` in the projects' `myhome.yaml`) from the old server.
@@ -73,9 +86,22 @@ Check its structure in [this example](myhome.example.yaml).
 - The commands run from the project's folder. `_root` scripts are run with sudo
 - The project's `env` values from the config are passed to the scripts as env variables
 - If an `install` command fails, the project's `uninstall` commands are run to roll it back, then the setup stops
-- The commands must not ask for input, must exit with an error when they fail and must be safe to run again
+- `title`, `settings` and `dependencies` describe the project, its settings and the apps it needs
+- The commands (except `after_` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
 
 With this, you can adjust your homelab infra based only on the projects that you actually need.
+
+## 🧑‍💻 Development
+
+The menu is written in TypeScript. `npm run menu` builds it into `dist/` and starts it.
+
+```shell
+npm run build
+npm test
+npm run typecheck
+npm run eslint ./
+npm run prettier ./
+```
 
 ## 🎫 License
 

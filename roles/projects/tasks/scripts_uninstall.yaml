@@ -1,0 +1,23 @@
+- name: Uninstall {{ manifest.item.folder }}
+  vars:
+    project: "{{ manifest.item }}"
+    scripts: "{{ (manifest.content | b64decode | from_yaml).scripts | default({}) }}"
+    project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
+  environment: "{{ project.env | default({}) }}"
+  block:
+    - name: Run the uninstall script
+      ansible.builtin.shell:
+        cmd: |
+          . ~/.nvm/nvm.sh || exit 1
+          {{ scripts.uninstall }}
+        chdir: "{{ project_path }}"
+        executable: /bin/bash
+      when: scripts.uninstall is defined
+
+    - name: Run the root uninstall script
+      ansible.builtin.shell:
+        cmd: "{{ scripts.uninstall_root }}"
+        chdir: "{{ project_path }}"
+        executable: /bin/bash
+      become: true
+      when: scripts.uninstall_root is defined

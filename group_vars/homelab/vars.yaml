@@ -1,3 +1,2 @@
-# Configurable variables for the "homelab" inventory
 # Node major version installed with nvm; npm 11.10+ is needed for the .npmrc settings
 node_version: 26

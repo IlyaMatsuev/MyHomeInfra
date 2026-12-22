@@ -1,0 +1,30 @@
+import { installHomelab, uninstallHomelab } from '@homelab';
+import { showMenu } from '@menu';
+import { showProjectsMenu } from '@menu/project';
+
+export function showMainMenu(): Promise<void> {
+    return showMenu(
+        () => ({
+            message: 'MyHome',
+            items: [
+                {
+                    name: 'Install homelab',
+                    description: 'Sets up the server, then installs the services you pick',
+                    run: installHomelab,
+                },
+                {
+                    name: 'Services',
+                    description: 'Install, uninstall or change the settings of each service',
+                    run: showProjectsMenu,
+                },
+                {
+                    name: 'Uninstall homelab',
+                    description:
+                        'Uninstalls all services, then offers to delete their folders with the data. Docker and the server settings stay',
+                    run: uninstallHomelab,
+                },
+            ],
+        }),
+        'Exit',
+    );
+}
