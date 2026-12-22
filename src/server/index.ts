@@ -2,8 +2,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { password } from '@inquirer/prompts';
 import { printMessage } from '@common';
 import { CONFIG_ARGS, initConfig } from '@config';
-import { describeProject } from '@manifest';
-import type { Project } from '@manifest/manifest.interface';
+import { describeProject, getInstalledFlag } from '@manifest';
+import type { InstallationTarget, Project } from '@manifest/manifest.interface';
 import { PLAYBOOK_OUTPUT_ENV } from '@server/constants';
 
 const SSH_OPTIONS = [
@@ -87,7 +87,15 @@ export function readProject(folder: string): Project {
         return describeProject(folder, 'missing');
     }
     const manifest = readFile(folder, 'myhome.yaml');
-    return manifest === null ? describeProject(folder, 'no-manifest') : describeProject(folder, 'ready', manifest);
+    if (manifest === null) {
+        return describeProject(folder, 'no-manifest');
+    }
+    const gitConfig = readSsh(`git -C ${projectPath(folder)} config --get-regexp '^myhome\\.' || [ $? -eq 1 ]`);
+    return describeProject(folder, 'ready', manifest, gitConfig);
+}
+
+export function markInstalled({ folder, dependencyName }: InstallationTarget): void {
+    readSsh(`git -C ${projectPath(folder)} config ${quote(getInstalledFlag(dependencyName))} true`);
 }
 
 export function readProjects(): Array<Project> {

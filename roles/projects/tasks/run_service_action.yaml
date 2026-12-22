@@ -26,6 +26,14 @@
         update: false
       register: clone
 
+    - name: Track what gets installed
+      community.general.git_config:
+        name: myhome.tracked
+        value: "true"
+        scope: local
+        repo: "{{ project_path }}"
+      when: clone is changed and not ansible_check_mode
+
     - name: Pull the latest version
       ansible.builtin.command:
         cmd: git pull --ff-only

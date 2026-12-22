@@ -86,6 +86,7 @@ Check its structure in [this example](myhome.example.yaml).
 - The commands run from the project's folder. `_root` scripts are run with sudo
 - The project's `env` values from the config are passed to the scripts as env variables
 - If an `install` command fails, the project's `uninstall` commands are run to roll it back, then the setup stops
+- What's installed is saved in the project's `.git/config` on the server, so the menu only uninstalls what is installed. Projects downloaded before this was added count as installed until their next install or uninstall
 - `title`, `settings` and `dependencies` describe the project, its settings and the apps it needs
 - The commands (except `after_` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
 

@@ -8,6 +8,7 @@ const PROJECT_PATH = `~/projects/${PROJECT}`;
 const USER_FILE = '~/demo-user-file';
 const ROOT_FILE = '/etc/demo-root-file';
 const DEPENDENCY_FILE = '~/demo-dependency';
+const DEPENDENCY_FLAG = 'demo-dependency.installed';
 
 before(uploadDemoProject);
 
@@ -27,16 +28,20 @@ test('refuses unknown services and actions, and folders outside of the projects'
 test('clones the project', () => {
     assertSuccess(runAction(PROJECT, 'clone'));
     assert.ok(existsOnVm(`${PROJECT_PATH}/myhome.yaml`));
+    assert.equal(readFlag('tracked'), 'true');
 });
 
 test('installs the dependency and the project', () => {
     assertSuccess(runAction(PROJECT, 'install', '-e', 'dependency=demo-dependency'));
     assert.ok(existsOnVm(DEPENDENCY_FILE));
     assert.ok(!existsOnVm(USER_FILE));
+    assert.equal(readFlag(DEPENDENCY_FLAG), 'true');
+    assert.equal(readFlag('installed'), '');
 
     assertSuccess(runAction(PROJECT, 'install'));
     assert.equal(runOnVm(`cat ${USER_FILE} ${ROOT_FILE}`), 'hello\nhello');
     assert.equal(runOnVm(`stat -c %U ${USER_FILE} ${ROOT_FILE}`), 'tester\nroot');
+    assert.equal(readFlag('installed'), 'true');
 });
 
 test('rolls back a failed installation', () => {
@@ -48,6 +53,16 @@ test('rolls back a failed installation', () => {
     assert.match(output, /demo-project failed to install:(\s|\\n)*The demo failure/);
     assert.ok(!existsOnVm(USER_FILE));
     assert.ok(!existsOnVm(ROOT_FILE));
+    assert.equal(readFlag('installed'), 'false');
+});
+
+test('can still be uninstalled after a failed rollback', () => {
+    runOnVm(`touch ${PROJECT_PATH}/fail-install ${PROJECT_PATH}/fail-uninstall`);
+    const { success, output } = runAction(PROJECT, 'install');
+    runOnVm(`rm ${PROJECT_PATH}/fail-install ${PROJECT_PATH}/fail-uninstall`);
+
+    assert.ok(!success, output);
+    assert.equal(readFlag('installed'), 'true');
 });
 
 test('uninstalls the project and keeps its folder', () => {
@@ -56,9 +71,12 @@ test('uninstalls the project and keeps its folder', () => {
     assert.ok(!existsOnVm(USER_FILE));
     assert.ok(!existsOnVm(ROOT_FILE));
     assert.ok(existsOnVm(`${PROJECT_PATH}/data`));
+    assert.equal(readFlag('installed'), 'false');
+    assert.equal(readFlag(DEPENDENCY_FLAG), 'true');
 
     assertSuccess(runAction(PROJECT, 'uninstall', '-e', 'dependency=demo-dependency'));
     assert.ok(!existsOnVm(DEPENDENCY_FILE));
+    assert.equal(readFlag(DEPENDENCY_FLAG), 'false');
 });
 
 test('deletes the project, but not the files on a mounted filesystem', () => {
@@ -78,8 +96,18 @@ test('deletes the project, but not the files on a mounted filesystem', () => {
     assert.ok(!existsOnVm(PROJECT_PATH));
 });
 
+test('installs all projects with the server setup', () => {
+    assertSuccess(runPlaybook('site.yaml', '--tags', 'projects'));
+    assert.ok(existsOnVm(USER_FILE));
+    assert.deepEqual(['tracked', DEPENDENCY_FLAG, 'installed'].map(readFlag), ['true', 'true', 'true']);
+});
+
 function runAction(service: string, action: string, ...args: Array<string>): PlaybookResult {
     return runPlaybook('service.yaml', '-e', `service=${service}`, '-e', `service_action=${action}`, ...args);
+}
+
+function readFlag(name: string): string {
+    return runOnVm(`git -C ${PROJECT_PATH} config myhome.${name} || true`);
 }
 
 function assertSuccess({ success, output }: PlaybookResult): void {

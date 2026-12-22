@@ -3,8 +3,17 @@
     project: "{{ manifest.item }}"
     scripts: "{{ (manifest.content | b64decode | from_yaml).scripts | default({}) }}"
     project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
+    installed_flag: "myhome.{{ dependency_entry.name ~ '.' if dependency_entry is defined else '' }}installed"
   environment: "{{ project.env | default({}) }}"
   block:
+    # Before the scripts, so that an interrupted installation can be uninstalled
+    - name: Mark as installed
+      community.general.git_config:
+        name: "{{ installed_flag }}"
+        value: "true"
+        scope: local
+        repo: "{{ project_path }}"
+
     - name: Run the install script
       ansible.builtin.shell:
         cmd: |

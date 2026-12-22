@@ -14,6 +14,18 @@
   loop: "{{ projects.repos }}"
   loop_control:
     label: "{{ item.folder }}"
+  register: clones
+
+- name: Track what gets installed in the new clones
+  community.general.git_config:
+    name: myhome.tracked
+    value: "true"
+    scope: local
+    repo: "{{ projects_path.stdout }}/{{ item.item.folder }}"
+  loop: "{{ clones.results | selectattr('changed') }}"
+  loop_control:
+    label: "{{ item.item.folder }}"
+  when: not ansible_check_mode
 
 # "myhome.yaml" is a project's manifest that defines its scripts. Projects without one are skipped
 - name: Read the projects' MyHome manifest

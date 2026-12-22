@@ -16,8 +16,9 @@ import type {
 
 const DEFAULT_ENV_FILE = '.env';
 
-export function describeProject(folder: string, state: ProjectState, content = ''): Project {
-    const project: Project = { ...readTarget(folder, folder, {}), state, dependencies: [] };
+export function describeProject(folder: string, state: ProjectState, content = '', gitConfig = ''): Project {
+    const installed = state !== 'missing' && isInstalled(gitConfig);
+    const project: Project = { ...readTarget(folder, folder, {}, installed), state, dependencies: [] };
     if (state !== 'ready') {
         return project;
     }
@@ -26,8 +27,8 @@ export function describeProject(folder: string, state: ProjectState, content = '
         const manifest = (yaml.parse(content) ?? {}) as ManifestFile;
         return {
             ...project,
-            ...readTarget(folder, folder, manifest),
-            dependencies: readList(manifest.dependencies, 'dependencies').map(entry => readDependency(folder, entry)),
+            ...readTarget(folder, folder, manifest, installed),
+            dependencies: readList(manifest.dependencies, 'dependencies').map(entry => readDependency(folder, entry, gitConfig)),
         };
     } catch (error) {
         return { ...project, state: 'invalid', error: (error as Error).message };
@@ -42,21 +43,38 @@ export function hasAnyScript(project: Project, name: ScriptName): boolean {
     return [project, ...project.dependencies].some(target => hasScript(target, name));
 }
 
-function readTarget(folder: string, name: string, { title, scripts, envFile, settings }: TargetEntry): InstallationTarget {
+export function getInstalledFlag(dependencyName?: string): string {
+    return dependencyName ? `myhome.${dependencyName}.installed` : 'myhome.installed';
+}
+
+function isInstalled(gitConfig: string, dependencyName?: string): boolean {
+    const flags = gitConfig.split('\n');
+    const flag = getInstalledFlag(dependencyName);
+    // Without "tracked", the project was downloaded before the flags existed, so it may be installed
+    return flags.includes(`${flag} true`) || !(flags.includes(`${flag} false`) || flags.includes('myhome.tracked true'));
+}
+
+function readTarget(
+    folder: string,
+    name: string,
+    { title, scripts, envFile, settings }: TargetEntry,
+    installed: boolean,
+): InstallationTarget {
     return {
         folder,
         title: title ?? name,
         scripts: scripts ?? {},
         envFile: checkPath(envFile ?? DEFAULT_ENV_FILE),
         settings: readList(settings, 'settings').map(readSetting),
+        installed,
     };
 }
 
-function readDependency(folder: string, entry: DependencyEntry): Dependency {
+function readDependency(folder: string, entry: DependencyEntry, gitConfig: string): Dependency {
     if (!entry?.name) {
         throw new Error('every dependency needs a "name"');
     }
-    return { ...readTarget(folder, entry.name, entry), dependencyName: entry.name };
+    return { ...readTarget(folder, entry.name, entry, isInstalled(gitConfig, entry.name)), dependencyName: entry.name };
 }
 
 function readSetting({ env, label, required, secret }: SettingEntry): SettingDefinition {

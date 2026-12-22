@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ENTER, SPACE, startInTerminal } from './terminal/index.ts';
 import type { Terminal } from './terminal/terminal.interface.ts';
-import { VM_HOST, existsOnVm, readSudoPassword, runOnVm, uploadDemoProject } from './vm/index.ts';
+import { VM_HOST, existsOnVm, readSudoPassword, runOnVm, runPlaybook, uploadDemoProject } from './vm/index.ts';
 
 const SERVER_TIMEOUT = 15 * 60 * 1000;
 const WRONG_PASSWORD = 'wrong-password';
 const SECRET = 'demo-secret-token';
 const PROJECT_PATH = '~/projects/demo-project';
+const UNINSTALL_DISABLED = '- Uninstall (not installed)';
 
 let sudoPassword: string;
 let menu: Terminal;
@@ -61,22 +62,79 @@ test('shows only the errors of a failed installation', async () => {
     await menu.waitFor('demo-project failed to install:\r\nThe demo failure');
     await menu.waitFor('Demo project failed to install, see the error above');
     runOnVm(`rm ${PROJECT_PATH}/fail-install`);
+
+    await pick('Demo project', 'Install');
+    await menu.waitFor('Favorite color?');
+    menu.send(`green${ENTER}`);
+    await menu.waitFor('Demo project is installed');
     await pick('Demo project', 'Back');
     await pick('Services', 'Back');
 
     assert.doesNotMatch(menu.readOutput(), /TASK \[|PLAY RECAP/);
 });
 
-test('uninstalls the homelab and deletes the project', async () => {
+test('uninstalls the dependency after its "after_uninstall" script failed', async () => {
+    await pick('MyHome', 'Services');
+    await pick('Services', 'Demo project');
+    await pick('Demo project', 'Manage dependencies');
+    await pick('Demo project > Dependencies', 'Demo dependency');
+
+    runOnVm(`touch ${PROJECT_PATH}/fail-after-uninstall`);
+    await pick('Demo dependency', 'Uninstall');
+    await answer('Uninstall Demo dependency?', 'y');
+    await menu.waitFor('Demo dependency: the "after_uninstall" script failed');
+
+    runOnVm(`rm ${PROJECT_PATH}/fail-after-uninstall`);
+    await pick('Demo dependency', 'Uninstall');
+    await answer('Uninstall Demo dependency?', 'y');
+    await menu.waitFor('Demo dependency is uninstalled');
+    await menu.waitFor(UNINSTALL_DISABLED);
+    menu.send(`Back${ENTER}`);
+    await pick('Demo project > Dependencies', 'Back');
+    await pick('Demo project', 'Back');
+    await pick('Services', 'Back');
+});
+
+test('uninstalls the homelab, but only what is still installed', async () => {
     await pick('MyHome', 'Uninstall homelab');
     await answer('Uninstall Demo project', 'y');
+    await menu.waitFor('Project folders to DELETE');
+    menu.send(ENTER);
+    await pick('MyHome', 'Services');
+    await pick('Services', 'Demo project');
+    await menu.waitFor(UNINSTALL_DISABLED);
+    menu.send(`Back${ENTER}`);
+    await pick('Services', 'Back');
+
+    assert.ok(!existsOnVm('/etc/demo-root-file'));
+    assert.equal(menu.readOutput().match(/Demo dependency is uninstalled/g)?.length, 1);
+});
+
+test('deletes the uninstalled project', async () => {
+    await pick('MyHome', 'Uninstall homelab');
+    await menu.waitFor('There are no installed services with an uninstall script');
     await menu.waitFor('Project folders to DELETE');
     menu.send(SPACE + ENTER);
     await answer(`Type "${VM_HOST}" to delete them`, VM_HOST);
     await menu.waitFor('Demo project is deleted');
 
     assert.ok(!existsOnVm(PROJECT_PATH));
-    assert.ok(!existsOnVm('/etc/demo-root-file'));
+});
+
+test("can't uninstall what is only downloaded", async () => {
+    const { success, output } = runPlaybook('service.yaml', '-e', 'service=demo-project', '-e', 'service_action=clone');
+    assert.ok(success, output);
+
+    await pick('MyHome', 'Services');
+    await pick('Services', 'Demo project');
+    await menu.waitFor(UNINSTALL_DISABLED);
+    menu.send(`Manage dependencies${ENTER}`);
+    await pick('Demo project > Dependencies', 'Demo dependency');
+    await menu.waitFor(UNINSTALL_DISABLED);
+    menu.send(`Back${ENTER}`);
+    await pick('Demo project > Dependencies', 'Back');
+    await pick('Demo project', 'Back');
+    await pick('Services', 'Back');
 });
 
 test('exits without having shown any secret', async () => {
