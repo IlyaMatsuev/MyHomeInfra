@@ -1,5 +1,4 @@
-import { hasAnyScript } from '@manifest';
-import { confirmUninstall, getProjectName, installProject, uninstallProject } from '@project';
+import { confirmUninstall, getProjectName, getUninstallDisabledReason, installProject, uninstallProject } from '@project';
 import { readProject, readProjects } from '@server';
 import { showDependenciesMenu } from '@menu/dependency';
 import { showMenu } from '@menu';
@@ -7,22 +6,20 @@ import type { MenuItem } from '@menu/menu.interface';
 import { showSettingsMenu } from '@menu/setting';
 
 export function showProjectsMenu(): Promise<void> {
-    return showMenu(
-        () => ({
-            message: 'Services',
-            items: readProjects().map(project => ({
-                key: project.folder,
-                name: getProjectName(project),
-                run: () => showProjectMenu(project.folder),
-            })),
-        }),
-        'Back to Menu',
-    );
+    return showMenu(() => ({
+        message: 'Services',
+        items: readProjects().map(project => ({
+            key: project.folder,
+            name: getProjectName(project),
+            run: () => showProjectMenu(project.folder),
+        })),
+    }));
 }
 
 function showProjectMenu(folder: string): Promise<void> {
     return showMenu(() => {
         const project = readProject(folder);
+        const targets = [project, ...project.dependencies];
         const items: Array<MenuItem> = [
             {
                 name: 'Install',
@@ -32,8 +29,8 @@ function showProjectMenu(folder: string): Promise<void> {
             {
                 name: 'Uninstall',
                 description: 'Runs the uninstall scripts. The folder with the data stays on the server',
-                run: () => confirmUninstall([project, ...project.dependencies], () => uninstallProject(project)),
-                disabled: !hasAnyScript(project, 'uninstall') && '(no uninstall script)',
+                run: () => confirmUninstall(targets, () => uninstallProject(project)),
+                disabled: getUninstallDisabledReason(targets),
             },
         ];
         if (project.settings.length) {

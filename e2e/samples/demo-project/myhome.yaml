@@ -1,0 +1,32 @@
+title: Demo project
+
+scripts:
+  install: bash ./scripts/install.sh
+  install_root: bash ./scripts/install_root.sh
+  uninstall: bash ./scripts/uninstall.sh
+  uninstall_root: bash ./scripts/uninstall_root.sh
+  after_install: bash ./scripts/after_install.sh
+
+settings:
+  - label: Name
+    env: DEMO_NAME
+    required: true
+  - label: Token
+    env: DEMO_TOKEN
+    required: true
+    secret: true
+  - label: Message
+    env: DEMO_MESSAGE
+
+dependencies:
+  - name: demo-dependency
+    title: Demo dependency
+    scripts:
+      install: touch ~/demo-dependency
+      uninstall: rm -f ~/demo-dependency
+      after_uninstall: test ! -e fail-after-uninstall
+  - name: demo-interactive
+    title: Interactive dependency
+    scripts:
+      after_install: touch ~/demo-interactive
+      uninstall: rm -f ~/demo-interactive

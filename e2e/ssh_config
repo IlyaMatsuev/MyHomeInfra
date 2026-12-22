@@ -1,0 +1,10 @@
+# Never connect to another host, even if its name is in the local DNS
+Host * !lima-myhome-e2e
+  ProxyCommand false
+
+# A fresh login for every command, unlike in Lima's config
+Host *
+  ControlMaster no
+  ControlPath none
+
+Include ~/.lima/myhome-e2e/ssh.config

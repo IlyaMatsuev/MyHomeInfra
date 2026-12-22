@@ -2,8 +2,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { password } from '@inquirer/prompts';
 import { printMessage } from '@common';
 import { CONFIG_ARGS, initConfig } from '@config';
-import { describeProject } from '@manifest';
-import type { Project } from '@manifest/manifest.interface';
+import { describeProject, getInstalledFlag } from '@manifest';
+import type { InstallationTarget, Project } from '@manifest/manifest.interface';
+import { PLAYBOOK_OUTPUT_ENV } from '@server/constants';
 
 const SSH_OPTIONS = [
     ...['-o', 'BatchMode=yes'],
@@ -86,7 +87,15 @@ export function readProject(folder: string): Project {
         return describeProject(folder, 'missing');
     }
     const manifest = readFile(folder, 'myhome.yaml');
-    return manifest === null ? describeProject(folder, 'no-manifest') : describeProject(folder, 'ready', manifest);
+    if (manifest === null) {
+        return describeProject(folder, 'no-manifest');
+    }
+    const gitConfig = readSsh(`git -C ${projectPath(folder)} config --get-regexp '^myhome\\.' || [ $? -eq 1 ]`);
+    return describeProject(folder, 'ready', manifest, gitConfig);
+}
+
+export function markInstalled({ folder, dependencyName }: InstallationTarget): void {
+    readSsh(`git -C ${projectPath(folder)} config ${quote(getInstalledFlag(dependencyName))} true`);
 }
 
 export function readProjects(): Array<Project> {
@@ -106,7 +115,7 @@ export async function getSudoPassword(): Promise<string> {
 }
 
 export function runPlaybook(args: Array<string>, sudoPassword?: string): Promise<boolean> {
-    const env: NodeJS.ProcessEnv = { ...process.env, ANSIBLE_BECOME_ASK_PASS: 'false' };
+    const env: NodeJS.ProcessEnv = { ...process.env, ...PLAYBOOK_OUTPUT_ENV, ANSIBLE_BECOME_ASK_PASS: 'false' };
     if (sudoPassword) {
         env.MYHOME_SUDO_PASSWORD = sudoPassword;
         args = [...args, '-e', JSON.stringify({ ansible_become_password: "{{ lookup('env', 'MYHOME_SUDO_PASSWORD') }}" })];

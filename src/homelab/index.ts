@@ -2,9 +2,8 @@ import { checkbox, confirm, input } from '@inquirer/prompts';
 import { isCancel, printMessage } from '@common';
 import { PAGE_SIZE } from '@common/constants';
 import { initConfig } from '@config';
-import { hasAnyScript } from '@manifest';
 import type { Project } from '@manifest/manifest.interface';
-import { deleteProject, getProjectName, installProject, uninstallProject } from '@project';
+import { deleteProject, getProjectName, getUninstallDisabledReason, installProject, uninstallProject } from '@project';
 import { getSudoPassword, readProjects, runPlaybook } from '@server';
 
 const HOMELAB_PLAYBOOK = process.env.MYHOME_HOMELAB_PLAYBOOK || 'site.yaml';
@@ -29,7 +28,7 @@ export async function installHomelab(): Promise<void> {
 
 export async function uninstallHomelab(): Promise<void> {
     const projects = readProjects()
-        .filter(project => hasAnyScript(project, 'uninstall'))
+        .filter(project => !getUninstallDisabledReason([project, ...project.dependencies]))
         .toReversed();
 
     if (projects.length) {
@@ -39,7 +38,7 @@ export async function uninstallHomelab(): Promise<void> {
             return;
         }
     } else {
-        printMessage('There are no services with an uninstall script');
+        printMessage('There are no installed services with an uninstall script');
     }
     await deleteProjects();
 }

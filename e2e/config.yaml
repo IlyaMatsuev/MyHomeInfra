@@ -1,0 +1,17 @@
+dns:
+  domain:
+
+ssh:
+  alias: lima-myhome-e2e
+  public_port: 22
+
+git:
+  user_name: MyHome E2E
+  user_email: e2e@example.com
+
+projects:
+  dir: ~/projects
+  repos:
+    - folder: demo-project
+      url: /home/tester/demo-project
+      env: { GREETING: hello }

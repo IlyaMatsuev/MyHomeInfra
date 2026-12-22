@@ -15,6 +15,7 @@ export interface InstallationTarget {
     scripts: Scripts;
     envFile: string;
     settings: Array<SettingDefinition>;
+    installed: boolean;
     dependencyName?: string;
 }
 

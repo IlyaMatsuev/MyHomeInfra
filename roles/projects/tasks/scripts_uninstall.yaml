@@ -3,6 +3,7 @@
     project: "{{ manifest.item }}"
     scripts: "{{ (manifest.content | b64decode | from_yaml).scripts | default({}) }}"
     project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
+    installed_flag: "myhome.{{ dependency_entry.name ~ '.' if dependency_entry is defined else '' }}installed"
   environment: "{{ project.env | default({}) }}"
   block:
     - name: Run the uninstall script
@@ -12,6 +13,7 @@
           {{ scripts.uninstall }}
         chdir: "{{ project_path }}"
         executable: /bin/bash
+      register: uninstall
       when: scripts.uninstall is defined
 
     - name: Run the root uninstall script
@@ -20,4 +22,13 @@
         chdir: "{{ project_path }}"
         executable: /bin/bash
       become: true
+      register: uninstall_root
       when: scripts.uninstall_root is defined
+
+    - name: Mark as uninstalled
+      community.general.git_config:
+        name: "{{ installed_flag }}"
+        value: "false"
+        scope: local
+        repo: "{{ project_path }}"
+      when: uninstall is not failed and uninstall_root is not failed

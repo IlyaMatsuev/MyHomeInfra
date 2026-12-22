@@ -86,6 +86,7 @@ Check its structure in [this example](myhome.example.yaml).
 - The commands run from the project's folder. `_root` scripts are run with sudo
 - The project's `env` values from the config are passed to the scripts as env variables
 - If an `install` command fails, the project's `uninstall` commands are run to roll it back, then the setup stops
+- What's installed is saved in the project's `.git/config` on the server, so the menu only uninstalls what is installed. Projects downloaded before this was added count as installed until their next install or uninstall
 - `title`, `settings` and `dependencies` describe the project, its settings and the apps it needs
 - The commands (except `after_` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
 
@@ -101,6 +102,24 @@ npm test
 npm run typecheck
 npm run eslint ./
 npm run prettier ./
+```
+
+The end-to-end tests run the playbooks and the menu against a throwaway Debian VM. It requires [Lima](https://lima-vm.io/):
+
+```shell
+brew install lima
+
+npm run test:e2e
+# Keep the VM and reuse it next time, e.g. to run a single spec
+KEEP_VM=1 npm run test:e2e menu
+
+# Try the menu on the VM, which is created when there is none. It asks for the VM's sudo password
+npm run vm:menu
+npm run vm:password
+# Stop the VM to free its memory, start it again (or create it), or delete it
+npm run vm:stop
+npm run vm:start
+npm run vm:kill
 ```
 
 ## 🎫 License

@@ -2,7 +2,7 @@ import { confirm } from '@inquirer/prompts';
 import { printMessage } from '@common';
 import { hasAnyScript, hasScript } from '@manifest';
 import type { InstallationTarget, Project, ProjectState, ScriptName } from '@manifest/manifest.interface';
-import { getSudoPassword, readProject, runInteractive, runPlaybook } from '@server';
+import { getSudoPassword, markInstalled, readProject, runInteractive, runPlaybook } from '@server';
 import { prepareSettings } from '@setting';
 
 const PROJECT_PLAYBOOK = 'service.yaml';
@@ -18,6 +18,14 @@ export function getProjectName({ title, state }: Project): string {
     return title + STATE_NOTES[state];
 }
 
+export function getUninstallDisabledReason(targets: Array<InstallationTarget>): string | false {
+    const installed = targets.filter(target => target.installed);
+    if (!installed.length) {
+        return '(not installed)';
+    }
+    return !installed.some(target => hasScript(target, 'uninstall')) && '(no uninstall script)';
+}
+
 async function runAction(
     { folder, dependencyName }: Pick<InstallationTarget, 'folder' | 'dependencyName'>,
     action: ScriptName | 'clone' | 'delete',
@@ -29,6 +37,10 @@ async function runAction(
 
 export async function runScripts(target: InstallationTarget, action: ScriptName): Promise<boolean> {
     const after = target.scripts[`after_${action}`];
+    // The playbook marks what it installs, but it only runs when there is an install script
+    if (action === 'install' && !hasScript(target, 'install') && hasScript(target, 'uninstall')) {
+        markInstalled(target);
+    }
     if (!hasScript(target, action) && !after) {
         printMessage(`${target.title} is skipped: it has no ${action} script`);
         return true;
@@ -40,6 +52,10 @@ export async function runScripts(target: InstallationTarget, action: ScriptName)
     }
 
     if (after && !(await runInteractive(target.folder, after))) {
+        // The playbook has already marked it as uninstalled, which wouldn't let the user retry
+        if (action === 'uninstall') {
+            markInstalled(target);
+        }
         printMessage(`${target.title}: the "after_${action}" script failed. Nothing was rolled back, run ${action} again to retry it`);
         return false;
     }
@@ -81,7 +97,7 @@ export async function installProject({ folder }: Pick<InstallationTarget, 'folde
 }
 
 export async function uninstallProject(project: Project): Promise<boolean> {
-    for (const target of [project, ...project.dependencies.toReversed()]) {
+    for (const target of [project, ...project.dependencies.toReversed()].filter(({ installed }) => installed)) {
         if (!(await runScripts(target, 'uninstall'))) {
             return false;
         }
@@ -90,7 +106,10 @@ export async function uninstallProject(project: Project): Promise<boolean> {
 }
 
 export async function confirmUninstall(targets: Array<InstallationTarget>, uninstall: () => Promise<boolean>): Promise<void> {
-    const titles = targets.map(({ title }) => title).join(', ');
+    const titles = targets
+        .filter(({ installed }) => installed)
+        .map(({ title }) => title)
+        .join(', ');
     if (await confirm({ message: `Uninstall ${titles}? The data and settings stay on the server`, default: false })) {
         await uninstall();
     }

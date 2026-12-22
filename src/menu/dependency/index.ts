@@ -1,6 +1,6 @@
 import { hasScript } from '@manifest';
 import type { Dependency } from '@manifest/manifest.interface';
-import { confirmUninstall, installDependency, runScripts } from '@project';
+import { confirmUninstall, getUninstallDisabledReason, installDependency, runScripts } from '@project';
 import { readProject } from '@server';
 import { showMenu } from '@menu';
 import { showSettingsMenu } from '@menu/setting';
@@ -41,7 +41,7 @@ function showDependencyMenu(folder: string, name: string): Promise<void> {
                     name: 'Uninstall',
                     description: 'Runs the uninstall scripts. Its data stays on the server',
                     run: () => confirmUninstall([dependency], () => runScripts(dependency, 'uninstall')),
-                    disabled: !hasScript(dependency, 'uninstall') && '(no uninstall script)',
+                    disabled: getUninstallDisabledReason([dependency]),
                 },
             ],
         };
