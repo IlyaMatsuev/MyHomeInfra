@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import type { Config, ConfigFile } from './config.interface.ts';
 
-// npm runs the scripts from the root of the repository
 const CONFIG_PATH = process.env.MYHOME_CONFIG_PATH || 'group_vars/homelab/config.yaml';
 export const CONFIG_ARGS = ['-e', `@${CONFIG_PATH}`];
 

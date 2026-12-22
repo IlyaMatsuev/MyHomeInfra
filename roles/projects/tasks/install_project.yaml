@@ -1,10 +1,9 @@
-# Installs one project: creates its settings files, then runs the install scripts of its dependencies ("dependencies" in its manifest), then its own
+# Installs a project and its dependencies
 
 - name: Install {{ project_manifest.item.folder }} with its dependencies
   vars:
     manifest_file: "{{ project_manifest.content | b64decode | from_yaml | default({}, true) }}"
     dependencies: "{{ manifest_file.dependencies | default([], true) }}"
-    # "envFile" (".env" by default) of the project and of each dependency that has settings
     settings_files: >-
       {{ ([manifest_file] + dependencies) | selectattr('settings', 'defined') | selectattr('settings')
          | map(attribute='envFile', default='.env') | map('default', '.env', true) | unique }}
@@ -23,7 +22,7 @@
       changed_when: "'CREATED' in settings_created.stdout"
 
     - name: Install the dependencies
-      ansible.builtin.include_tasks: install_scripts.yaml
+      ansible.builtin.include_tasks: scripts_install.yaml
       vars:
         # A dependency has the same "scripts" as a project, so it takes the place of the project's manifest
         manifest: "{{ project_manifest | combine({'content': dependency_entry | to_json | b64encode}) }}"
@@ -33,6 +32,6 @@
         label: "{{ dependency_entry.name }}"
 
     - name: Install the project
-      ansible.builtin.include_tasks: install_scripts.yaml
+      ansible.builtin.include_tasks: scripts_install.yaml
       vars:
         manifest: "{{ project_manifest }}"

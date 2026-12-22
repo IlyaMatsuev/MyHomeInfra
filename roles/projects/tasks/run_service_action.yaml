@@ -55,7 +55,7 @@
       when: dependency is defined
 
     - name: Run the action's scripts
-      ansible.builtin.include_tasks: "{{ service_action }}_scripts.yaml"
+      ansible.builtin.include_tasks: "scripts_{{ service_action }}.yaml"
       vars:
         # A dependency has the same "scripts" as a project, so it takes the place of the project's manifest
         manifest: >-
