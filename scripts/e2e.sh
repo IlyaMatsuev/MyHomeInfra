@@ -5,14 +5,14 @@
 # Usage Example:
 # $ npm run test:e2e
 # Keep the VM and reuse it the next time, e.g. to run a single spec:
-# $ KEEP_VM=1 npm run test:e2e project
+# $ KEEP_VM=1 npm run test:e2e menu
 
 set -e
 
 VM=myhome-e2e
 
 cd "$(dirname "$0")/.."
-[ $# -gt 0 ] || set -- server project
+[ $# -gt 0 ] || set -- server project menu
 
 delete_vm() {
   # A second Ctrl+C can't interrupt it

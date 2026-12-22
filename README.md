@@ -103,6 +103,14 @@ npm run eslint ./
 npm run prettier ./
 ```
 
+The end-to-end tests run the playbooks and the menu against a throwaway Debian VM, never your server. They need [Lima](https://lima-vm.io/) (`brew install lima`):
+
+```shell
+npm run test:e2e
+# Keep the VM and reuse it next time, e.g. to run a single spec
+KEEP_VM=1 npm run test:e2e menu
+```
+
 ## 🎫 License
 
 [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal and other noncommercial use. Contact me for commercial use.
