@@ -1,0 +1,2 @@
+#!/bin/bash
+exec /usr/bin/ssh -F "$(dirname "$0")/../ssh_config" "$@"

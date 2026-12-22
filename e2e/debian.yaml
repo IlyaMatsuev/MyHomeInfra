@@ -1,0 +1,13 @@
+minimumLimaVersion: 2.2.0
+base: template:_images/debian-13
+# Closest to a physical server: no mounts, guest agent or containerd
+plain: true
+disk: 20GiB
+user:
+  name: tester
+  uid: 1000
+  home: /home/tester
+  passwordlessSudo: false
+ssh:
+  # Go through the real sshd on port 22
+  overVsock: false

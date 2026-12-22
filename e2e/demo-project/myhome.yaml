@@ -1,0 +1,27 @@
+title: Demo project
+
+scripts:
+  install: echo "$GREETING" > ~/demo-user-file
+  install_root: |
+    echo "$GREETING" > /etc/demo-root-file
+    mkdir -p -m 700 data && touch data/root-file
+    [ ! -e fail-install ] || { echo "The demo failure" >&2; exit 1; }
+  uninstall: rm -f ~/demo-user-file
+  uninstall_root: rm -f /etc/demo-root-file
+  after_install: read -rp "Favorite color? " color && echo "DEMO_COLOR=$color" >> .env
+
+settings:
+  - label: Name
+    env: DEMO_NAME
+    required: true
+  - label: Token
+    env: DEMO_TOKEN
+    required: true
+    secret: true
+
+dependencies:
+  - name: demo-dependency
+    title: Demo dependency
+    scripts:
+      install: touch ~/demo-dependency
+      uninstall: rm -f ~/demo-dependency
