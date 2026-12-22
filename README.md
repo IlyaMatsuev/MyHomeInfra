@@ -115,6 +115,8 @@ KEEP_VM=1 npm run test:e2e menu
 # Try the menu on the kept VM, it asks for the VM's sudo password
 npm run vm:password
 npm run vm:menu
+# Stop and delete the kept VM
+npm run vm:kill
 ```
 
 ## 🎫 License
