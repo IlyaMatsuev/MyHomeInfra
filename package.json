@@ -6,7 +6,7 @@
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
-  "description": "The repository containing the infrastructure for the MyHome projects ecosystem.",
+  "description": "The repository containing the infrastructure for the MyHome projects ecosystem, together with a convenient CLI to manage it all.",
   "scripts": {
     "setup": "bash ./scripts/setup.sh",
     "menu": "npm run --silent build && node ./dist/main.js",
