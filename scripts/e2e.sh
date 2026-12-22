@@ -33,5 +33,6 @@ else
 fi
 
 for spec in "$@"; do
+  echo "Running the $spec tests. Each result is shown when its test ends, which can take a few minutes..."
   node --test "e2e/$spec.spec.ts"
 done
