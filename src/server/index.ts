@@ -4,6 +4,7 @@ import { printMessage } from '@common';
 import { CONFIG_ARGS, initConfig } from '@config';
 import { describeProject } from '@manifest';
 import type { Project } from '@manifest/manifest.interface';
+import { PLAYBOOK_OUTPUT_ENV } from '@server/constants';
 
 const SSH_OPTIONS = [
     ...['-o', 'BatchMode=yes'],
@@ -106,7 +107,7 @@ export async function getSudoPassword(): Promise<string> {
 }
 
 export function runPlaybook(args: Array<string>, sudoPassword?: string): Promise<boolean> {
-    const env: NodeJS.ProcessEnv = { ...process.env, ANSIBLE_BECOME_ASK_PASS: 'false' };
+    const env: NodeJS.ProcessEnv = { ...process.env, ...PLAYBOOK_OUTPUT_ENV, ANSIBLE_BECOME_ASK_PASS: 'false' };
     if (sudoPassword) {
         env.MYHOME_SUDO_PASSWORD = sudoPassword;
         args = [...args, '-e', JSON.stringify({ ansible_become_password: "{{ lookup('env', 'MYHOME_SUDO_PASSWORD') }}" })];

@@ -1,0 +1,26 @@
+// Ansible's "diy" callback shows the current task on one line, and the errors below it
+const CLEAR_BELOW = '\u001B[J';
+// Followed by Ansible's line break, it leaves the cursor on the same line
+const LINE_UP = '\u001B[1A';
+const ERROR = '\n{{ [stdout | default(""), stderr | default("")] | select | join("\\n") | default(msg, true) }}';
+
+export const PLAYBOOK_OUTPUT_ENV = {
+    ANSIBLE_STDOUT_CALLBACK: 'community.general.diy',
+    ANSIBLE_CALLBACK_DIY_PLAYBOOK_ON_PLAY_START_MSG: '',
+    ANSIBLE_CALLBACK_DIY_PLAYBOOK_ON_TASK_START_MSG: `${CLEAR_BELOW}  {{ ansible_callback_diy.task.name }}...${LINE_UP}`,
+    ANSIBLE_CALLBACK_DIY_PLAYBOOK_ON_INCLUDE_MSG: '',
+    ANSIBLE_CALLBACK_DIY_PLAYBOOK_ON_NO_HOSTS_REMAINING_MSG: '',
+    ANSIBLE_CALLBACK_DIY_PLAYBOOK_ON_STATS_MSG: CLEAR_BELOW + LINE_UP,
+    ANSIBLE_CALLBACK_DIY_RUNNER_ON_OK_MSG: '',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ON_SKIPPED_MSG: '',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ITEM_ON_OK_MSG: '',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ITEM_ON_SKIPPED_MSG: '',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ON_FAILED_MSG: ERROR,
+    ANSIBLE_CALLBACK_DIY_RUNNER_ON_FAILED_MSG_COLOR: 'red',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ITEM_ON_FAILED_MSG: ERROR,
+    ANSIBLE_CALLBACK_DIY_RUNNER_ITEM_ON_FAILED_MSG_COLOR: 'red',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ON_UNREACHABLE_MSG: '\n{{ msg }}',
+    ANSIBLE_CALLBACK_DIY_RUNNER_ON_UNREACHABLE_MSG_COLOR: 'red',
+    ANSIBLE_LOG_PATH: 'ansible.log',
+    PYTHONWARNINGS: 'ignore',
+};

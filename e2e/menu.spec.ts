@@ -53,6 +53,20 @@ test('shows the settings without the secret', async () => {
     await pick('Services', 'Back');
 });
 
+test('shows only the errors of a failed installation', async () => {
+    runOnVm(`touch ${PROJECT_PATH}/fail-install`);
+    await pick('MyHome', 'Services');
+    await pick('Services', 'Demo project');
+    await pick('Demo project', 'Install');
+    await menu.waitFor('demo-project failed to install:\r\nThe demo failure');
+    await menu.waitFor('Demo project failed to install, see the error above');
+    runOnVm(`rm ${PROJECT_PATH}/fail-install`);
+    await pick('Demo project', 'Back');
+    await pick('Services', 'Back');
+
+    assert.doesNotMatch(menu.readOutput(), /TASK \[|PLAY RECAP/);
+});
+
 test('uninstalls the homelab and deletes the project', async () => {
     await pick('MyHome', 'Uninstall homelab');
     await answer('Uninstall Demo project', 'y');
