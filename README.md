@@ -60,8 +60,6 @@ To install the homelab or manage its services from an interactive menu, run:
 npm run menu
 ```
 
-It shows only the current step and the errors. Ansible's full log is added to `e2e/ansible.log`.
-
 ### Migration
 
 When migrating from another server, use:
