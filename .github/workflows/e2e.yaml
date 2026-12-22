@@ -1,0 +1,60 @@
+name: End-to-end tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/e2e.yaml
+      - ansible.cfg
+      - inventory.yaml
+      - site.yaml
+      - service.yaml
+      - group_vars/**
+      - roles/**
+      - src/**
+      - e2e/**
+      - scripts/e2e.sh
+      - package.json
+      - package-lock.json
+      - tsconfig.json
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: "Test the playbooks and the menu on a Debian VM"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: "Checkout source code"
+        uses: actions/checkout@v6
+
+      - name: "Set up Node.js"
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: "Install npm dependencies"
+        run: npm ci
+
+      - name: "Install the Ansible collections"
+        run: ansible-galaxy collection install community.general ansible.posix
+
+      - name: "Set up Lima"
+        id: lima
+        uses: lima-vm/lima-actions/setup@v1
+        with:
+          version: v2.3.1
+
+      - name: "Cache the Debian image"
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/lima
+          key: lima-${{ steps.lima.outputs.version }}
+
+      - name: "Run the end-to-end tests"
+        run: npm run test:e2e
