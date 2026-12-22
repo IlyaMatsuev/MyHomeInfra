@@ -25,3 +25,8 @@ dependencies:
       install: touch ~/demo-dependency
       uninstall: rm -f ~/demo-dependency
       after_uninstall: test ! -e fail-after-uninstall
+  - name: demo-interactive
+    title: Interactive dependency
+    scripts:
+      after_install: touch ~/demo-interactive
+      uninstall: rm -f ~/demo-interactive

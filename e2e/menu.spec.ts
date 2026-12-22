@@ -8,6 +8,7 @@ const SERVER_TIMEOUT = 15 * 60 * 1000;
 const WRONG_PASSWORD = 'wrong-password';
 const SECRET = 'demo-secret-token';
 const PROJECT_PATH = '~/projects/demo-project';
+const INTERACTIVE_FILE = '~/demo-interactive';
 const UNINSTALL_DISABLED = '- Uninstall (not installed)';
 
 let sudoPassword: string;
@@ -40,6 +41,7 @@ test('installs the homelab', async () => {
         runOnVm(`cat ${PROJECT_PATH}/.env`),
         `# Who the demo greets\nDEMO_NAME=Homer\nDEMO_TOKEN=${SECRET}\nDEMO_MESSAGE="Welcome home"\nDEMO_COLOR=blue`,
     );
+    assert.ok(existsOnVm(INTERACTIVE_FILE));
 });
 
 test('shows the settings without the secret', async () => {
@@ -107,6 +109,7 @@ test('uninstalls the homelab, but only what is still installed', async () => {
     await pick('Services', 'Back');
 
     assert.ok(!existsOnVm('/etc/demo-root-file'));
+    assert.ok(!existsOnVm(INTERACTIVE_FILE), 'A dependency without an install script was not uninstalled');
     assert.equal(menu.readOutput().match(/Demo dependency is uninstalled/g)?.length, 1);
 });
 

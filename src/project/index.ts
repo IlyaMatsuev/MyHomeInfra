@@ -37,6 +37,10 @@ async function runAction(
 
 export async function runScripts(target: InstallationTarget, action: ScriptName): Promise<boolean> {
     const after = target.scripts[`after_${action}`];
+    // The playbook marks what it installs, but it only runs when there is an install script
+    if (action === 'install' && !hasScript(target, 'install') && hasScript(target, 'uninstall')) {
+        markInstalled(target);
+    }
     if (!hasScript(target, action) && !after) {
         printMessage(`${target.title} is skipped: it has no ${action} script`);
         return true;
