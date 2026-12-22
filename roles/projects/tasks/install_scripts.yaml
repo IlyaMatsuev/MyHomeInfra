@@ -8,7 +8,6 @@
     project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
   environment: "{{ project.env | default({}) }}"
   block:
-    # nvm is loaded for projects that run npm in their scripts
     - name: Run the install script
       ansible.builtin.shell:
         cmd: |
@@ -34,7 +33,7 @@
     - name: Roll back with the uninstall scripts
       ansible.builtin.include_tasks:
         file: uninstall_scripts.yaml
-        # Ignore errors in this step to report only the original error
+        # Ignore errors to report only the original error
         apply:
           ignore_errors: true
 

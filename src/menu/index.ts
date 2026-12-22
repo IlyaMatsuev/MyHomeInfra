@@ -1,8 +1,8 @@
 import { select } from '@inquirer/prompts';
-import { isCancel, printMessage } from '../common/index.ts';
+import { isCancel, printMessage } from '@common';
+import { PAGE_SIZE } from '@common/constants';
 import type { Menu, MenuItem } from './menu.interface.ts';
 
-const PAGE_SIZE = 20;
 const BACK = '\0back';
 
 export async function showMenu(build: () => Menu, backName = 'Back'): Promise<void> {

@@ -1,9 +1,9 @@
-import { hasScript } from '../../manifest/index.ts';
-import type { Dependency } from '../../manifest/manifest.interface.ts';
-import { confirmUninstall, installDependency, runScripts } from '../../project/index.ts';
-import { readProject } from '../../server/index.ts';
-import { showMenu } from '../index.ts';
-import { showSettingsMenu } from '../setting/index.ts';
+import { hasScript } from '@manifest';
+import type { Dependency } from '@manifest/manifest.interface';
+import { confirmUninstall, installDependency, runScripts } from '@project';
+import { readProject } from '@server';
+import { showMenu } from '@menu';
+import { showSettingsMenu } from '@menu/setting';
 
 export function showDependenciesMenu(folder: string): Promise<void> {
     return showMenu(() => {

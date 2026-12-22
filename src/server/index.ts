@@ -1,18 +1,16 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { password } from '@inquirer/prompts';
-import { printMessage } from '../common/index.ts';
-import { initConfig } from '../config/index.ts';
-import { describeProject } from '../manifest/index.ts';
-import type { Project } from '../manifest/manifest.interface.ts';
+import { printMessage } from '@common';
+import { CONFIG_ARGS, initConfig } from '@config';
+import { describeProject } from '@manifest';
+import type { Project } from '@manifest/manifest.interface';
 
-// The commands share one connection, so each takes milliseconds
 const SSH_OPTIONS = [
     ...['-o', 'BatchMode=yes'],
     ...['-o', 'ConnectTimeout=10'],
     ...['-o', 'ControlMaster=auto'],
     ...['-o', 'ControlPath=~/.ssh/myhome-%C'],
     ...['-o', 'ControlPersist=60'],
-    // A lost connection fails instead of hanging
     ...['-o', 'ServerAliveInterval=5'],
 ];
 
@@ -53,7 +51,6 @@ function quote(value: string): string {
 }
 
 function projectPath(folder: string): string {
-    // The projects folder isn't quoted, so "~" is expanded on the server, like the Ansible role does
     return `"$(echo ${initConfig().projects.dir})"/${quote(folder)}`;
 }
 
@@ -114,7 +111,7 @@ export function runPlaybook(args: Array<string>, sudoPassword?: string): Promise
         env.MYHOME_SUDO_PASSWORD = sudoPassword;
         args = [...args, '-e', JSON.stringify({ ansible_become_password: "{{ lookup('env', 'MYHOME_SUDO_PASSWORD') }}" })];
     }
-    return runInTerminal('ansible-playbook', args, env);
+    return runInTerminal('ansible-playbook', [...CONFIG_ARGS, ...args], env);
 }
 
 export function runInteractive(folder: string, script: string): Promise<boolean> {

@@ -1,10 +1,10 @@
-import { hasAnyScript } from '../../manifest/index.ts';
-import { confirmUninstall, getProjectName, installProject, uninstallProject } from '../../project/index.ts';
-import { readProject, readProjects } from '../../server/index.ts';
-import { showDependenciesMenu } from '../dependency/index.ts';
-import { showMenu } from '../index.ts';
-import type { MenuItem } from '../menu.interface.ts';
-import { showSettingsMenu } from '../setting/index.ts';
+import { hasAnyScript } from '@manifest';
+import { confirmUninstall, getProjectName, installProject, uninstallProject } from '@project';
+import { readProject, readProjects } from '@server';
+import { showDependenciesMenu } from '@menu/dependency';
+import { showMenu } from '@menu';
+import type { MenuItem } from '@menu/menu.interface';
+import { showSettingsMenu } from '@menu/setting';
 
 export function showProjectsMenu(): Promise<void> {
     return showMenu(

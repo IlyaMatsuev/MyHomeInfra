@@ -1,4 +1,4 @@
-# Runs the uninstall scripts of one project or of one of its dependencies, in the project's folder, with its "env" values from config.yaml
+# Runs the uninstall scripts of one project or of one of its dependencies
 
 - name: Uninstall {{ manifest.item.folder }}
   vars:
@@ -7,7 +7,6 @@
     project_path: "{{ projects_path.stdout }}/{{ project.folder }}"
   environment: "{{ project.env | default({}) }}"
   block:
-    # nvm is loaded for projects that run npm in their scripts
     - name: Run the uninstall script
       ansible.builtin.shell:
         cmd: |

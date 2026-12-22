@@ -6,6 +6,9 @@
     "types": ["node"],
     "rootDir": "./src",
     "outDir": "./dist",
+    "paths": {
+      "@*": ["./src/*/index.ts", "./src/*.ts"]
+    },
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,

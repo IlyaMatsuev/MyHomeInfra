@@ -1,5 +1,5 @@
-import type { EnvVariable } from '../env-file/env-file.interface.ts';
-import type { SettingDefinition } from '../manifest/manifest.interface.ts';
+import type { EnvVariable } from '@env-file/env-file.interface';
+import type { SettingDefinition } from '@manifest/manifest.interface';
 
 export interface Setting extends SettingDefinition, EnvVariable {
     exampleValue: string;

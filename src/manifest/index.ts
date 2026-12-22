@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import * as yaml from 'yaml';
-import { isValidVariableName } from '../env-file/index.ts';
+import { isValidVariableName } from '@env-file';
 import type {
     Dependency,
     DependencyEntry,

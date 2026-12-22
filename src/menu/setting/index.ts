@@ -1,8 +1,8 @@
 import { confirm } from '@inquirer/prompts';
-import type { InstallationTarget } from '../../manifest/manifest.interface.ts';
-import { askSetting, formatSetting, readSettings, saveSetting } from '../../setting/index.ts';
-import type { Setting, SettingsFile } from '../../setting/setting.interface.ts';
-import { showMenu } from '../index.ts';
+import type { InstallationTarget } from '@manifest/manifest.interface';
+import { askSetting, formatSetting, readSettings, saveSetting } from '@setting';
+import type { Setting, SettingsFile } from '@setting/setting.interface';
+import { showMenu } from '@menu';
 
 const REINSTALL_MESSAGE = 'The changes apply after a reinstall. Reinstall now?';
 

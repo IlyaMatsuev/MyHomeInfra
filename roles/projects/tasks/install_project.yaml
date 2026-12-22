@@ -9,7 +9,6 @@
       {{ ([manifest_file] + dependencies) | selectattr('settings', 'defined') | selectattr('settings')
          | map(attribute='envFile', default='.env') | map('default', '.env', true) | unique }}
   block:
-    # The scripts may need these files. The menu creates them the same way
     - name: Create the missing settings files from their examples
       ansible.builtin.shell:
         cmd: |

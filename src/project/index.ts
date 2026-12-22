@@ -1,9 +1,9 @@
 import { confirm } from '@inquirer/prompts';
-import { printMessage } from '../common/index.ts';
-import { hasAnyScript, hasScript } from '../manifest/index.ts';
-import type { InstallationTarget, Project, ProjectState, ScriptName } from '../manifest/manifest.interface.ts';
-import { getSudoPassword, readProject, runInteractive, runPlaybook } from '../server/index.ts';
-import { prepareSettings } from '../setting/index.ts';
+import { printMessage } from '@common';
+import { hasAnyScript, hasScript } from '@manifest';
+import type { InstallationTarget, Project, ProjectState, ScriptName } from '@manifest/manifest.interface';
+import { getSudoPassword, readProject, runInteractive, runPlaybook } from '@server';
+import { prepareSettings } from '@setting';
 
 const PROJECT_PLAYBOOK = 'service.yaml';
 
@@ -53,14 +53,12 @@ export async function installDependency(dependency: InstallationTarget): Promise
 }
 
 export async function installProject({ folder }: Pick<InstallationTarget, 'folder'>): Promise<boolean> {
-    // Asked before the long steps
     await getSudoPassword();
     if (!(await runAction({ folder }, 'clone'))) {
         printMessage(`${folder}: the download failed, see the error above`);
         return false;
     }
 
-    // The manifest is known only after the download
     const project = readProject(folder);
     if (project.state === 'invalid') {
         printMessage(`${project.title}: myhome.yaml is broken: ${project.error}`);

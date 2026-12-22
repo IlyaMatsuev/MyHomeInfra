@@ -7,4 +7,4 @@
     - name: Run the action
       ansible.builtin.import_role:
         name: projects
-        tasks_from: service
+        tasks_from: run_service_action

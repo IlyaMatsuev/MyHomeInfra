@@ -1,5 +1,5 @@
-import { initConfig } from './config/index.ts';
-import { showMainMenu } from './menu/main/index.ts';
+import { initConfig } from '@config';
+import { showMainMenu } from '@menu/main';
 
 try {
     initConfig();

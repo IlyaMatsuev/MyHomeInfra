@@ -1,14 +1,14 @@
 import { checkbox, confirm, input } from '@inquirer/prompts';
-import { isCancel, printMessage } from '../common/index.ts';
-import { initConfig } from '../config/index.ts';
-import { hasAnyScript } from '../manifest/index.ts';
-import type { Project } from '../manifest/manifest.interface.ts';
-import { deleteProject, getProjectName, installProject, uninstallProject } from '../project/index.ts';
-import { getSudoPassword, readProjects, runPlaybook } from '../server/index.ts';
+import { isCancel, printMessage } from '@common';
+import { PAGE_SIZE } from '@common/constants';
+import { initConfig } from '@config';
+import { hasAnyScript } from '@manifest';
+import type { Project } from '@manifest/manifest.interface';
+import { deleteProject, getProjectName, installProject, uninstallProject } from '@project';
+import { getSudoPassword, readProjects, runPlaybook } from '@server';
 
-const PAGE_SIZE = 20;
-const HOMELAB_PLAYBOOK = 'site.yaml';
-const SERVER_ROLES = 'base,ssh,github';
+const HOMELAB_PLAYBOOK = process.env.MYHOME_HOMELAB_PLAYBOOK || 'site.yaml';
+const SERVER_ROLES = process.env.MYHOME_SERVER_ROLES || 'base,ssh,github';
 
 export async function installHomelab(): Promise<void> {
     if (!(await confirm({ message: `Set up the server "${initConfig().sshHost}"?`, default: false }))) {

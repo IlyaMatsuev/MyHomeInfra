@@ -41,7 +41,6 @@ dependencies:
     title: Redis
     # Optional: the dependency's own env file, ".env" by default. It's created from "<envFile>.example" when missing
     envFile: configs/redis/.env.redis
-    # The same as the project's settings, but in "envFile"
     settings:
       - label: Redis password
         env: REDIS_PASSWORD

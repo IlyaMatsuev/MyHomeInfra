@@ -22,7 +22,7 @@ Install "yq" for reading yaml files from the scripts:
 brew install yq
 ```
 
-Install the packages of the menu (needs Node.js 22.22.2+, 24.15+ or 26+):
+Install the dependencies:
 
 ```shell
 npm install
@@ -59,6 +59,14 @@ To install the homelab or manage its services from an interactive menu, run:
 ```shell
 npm run menu
 ```
+
+Optional env variables:
+
+| Variable                  | Default                          | Description                                           |
+| ------------------------- | -------------------------------- | ----------------------------------------------------- |
+| `MYHOME_CONFIG_PATH`      | `group_vars/homelab/config.yaml` | The config file                                       |
+| `MYHOME_HOMELAB_PLAYBOOK` | `site.yaml`                      | The playbook that sets up the server                  |
+| `MYHOME_SERVER_ROLES`     | `base,ssh,github`                | The tags of that playbook to run, separated by commas |
 
 ### Migration
 

@@ -1,6 +1,6 @@
-import { installHomelab, uninstallHomelab } from '../../homelab/index.ts';
-import { showMenu } from '../index.ts';
-import { showProjectsMenu } from '../project/index.ts';
+import { installHomelab, uninstallHomelab } from '@homelab';
+import { showMenu } from '@menu';
+import { showProjectsMenu } from '@menu/project';
 
 export function showMainMenu(): Promise<void> {
     return showMenu(

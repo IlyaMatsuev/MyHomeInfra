@@ -1,17 +1,12 @@
-# One action for one project: "service" is its folder, "service_action" is clone, install, uninstall or delete.
-# With "dependency", install and uninstall run the scripts of that dependency from the project's manifest
-
 - name: Check the service and the action
   ansible.builtin.assert:
     that:
       - service in (projects.repos | map(attribute='folder'))
-      # It becomes a path to delete
       - service is match('^[A-Za-z0-9_][A-Za-z0-9_.-]*$')
       - service_action in ['clone', 'install', 'uninstall', 'delete']
     fail_msg: "Unknown service or action: {{ service }}, {{ service_action }}"
     quiet: true
 
-# The root scripts run with root's home, so "~" is expanded here, as the user
 - name: Capture the absolute projects folder path
   ansible.builtin.shell: echo {{ projects.dir }}
   register: projects_path
@@ -31,7 +26,6 @@
         update: false
       register: clone
 
-    # The git module updates with "reset --hard", which drops commits that aren't pushed. This one fails instead
     - name: Pull the latest version
       ansible.builtin.command:
         cmd: git pull --ff-only
@@ -68,7 +62,7 @@
           {{ manifests.results[0] if dependency is not defined
              else manifests.results[0] | combine({'content': dependency_entry | to_json | b64encode}) }}
 
-# Files of container users can only be deleted with sudo. Drives mounted inside the folder are left alone
+# Files of container users can only be deleted with sudo
 - name: Delete the project's folder
   ansible.builtin.command: rm -rf --one-file-system -- {{ (projects_path.stdout ~ '/' ~ service) | quote }}
   become: true

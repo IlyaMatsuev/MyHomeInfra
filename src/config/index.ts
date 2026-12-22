@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import type { Config, ConfigFile } from './config.interface.ts';
 
 // npm runs the scripts from the root of the repository
-const CONFIG_PATH = 'group_vars/homelab/config.yaml';
+const CONFIG_PATH = process.env.MYHOME_CONFIG_PATH || 'group_vars/homelab/config.yaml';
+export const CONFIG_ARGS = ['-e', `@${CONFIG_PATH}`];
 
 let config: Config | undefined;
 
@@ -14,14 +15,14 @@ export function initConfig(): Config {
 
 function readConfig(): Config {
     if (!existsSync(CONFIG_PATH)) {
-        throw new Error('There is no config.yaml yet. Run "npm run setup" and fill in your values first');
+        throw new Error(`There is no ${CONFIG_PATH} yet. Run "npm run setup" and fill in your values first`);
     }
     return toConfig(readAnsibleVariables());
 }
 
 function readAnsibleVariables(): ConfigFile {
     const message = '{{ {"ssh": ssh | default({}), "projects": projects | default({})} }}';
-    const args = ['homelab', '-m', 'debug', '-a', JSON.stringify({ msg: message }), '-e', 'ansible_host=localhost'];
+    const args = ['homelab', '-m', 'debug', '-a', JSON.stringify({ msg: message }), ...CONFIG_ARGS, '-e', 'ansible_host=localhost'];
     const { stdout, stderr, error } = spawnSync('ansible', args, {
         encoding: 'utf8',
         env: {
@@ -49,7 +50,7 @@ function readAnsibleVariables(): ConfigFile {
         if (!message) {
             message = stderr.slice(Math.max(stderr.indexOf('[ERROR]'), 0)).trim();
         }
-        throw new Error(`Can't read config.yaml: ${message}`);
+        throw new Error(`Can't read ${CONFIG_PATH}: ${message}`);
     }
     return result.msg as ConfigFile;
 }

@@ -1,10 +1,10 @@
 import { input, password } from '@inquirer/prompts';
-import { printMessage } from '../common/index.ts';
-import { initConfig } from '../config/index.ts';
-import type { EnvVariable } from '../env-file/env-file.interface.ts';
-import { readVariables, setVariable } from '../env-file/index.ts';
-import type { InstallationTarget, SettingDefinition } from '../manifest/manifest.interface.ts';
-import { readFile, writeFile } from '../server/index.ts';
+import { printMessage } from '@common';
+import { initConfig } from '@config';
+import type { EnvVariable } from '@env-file/env-file.interface';
+import { readVariables, setVariable } from '@env-file';
+import type { InstallationTarget, SettingDefinition } from '@manifest/manifest.interface';
+import { readFile, writeFile } from '@server';
 import type { Setting, SettingsFile } from './setting.interface.ts';
 
 const REQUIRED_MESSAGE = 'This value is required';
