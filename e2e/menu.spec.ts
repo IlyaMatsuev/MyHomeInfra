@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ENTER, SPACE, startInTerminal } from './terminal/index.ts';
 import type { Terminal } from './terminal/terminal.interface.ts';
-import { CONFIG_PATH, VM_HOST, existsOnVm, readSudoPassword, runOnVm, uploadDemoProject } from './vm/index.ts';
+import { VM_HOST, existsOnVm, readSudoPassword, runOnVm, uploadDemoProject } from './vm/index.ts';
 
 const SERVER_TIMEOUT = 15 * 60 * 1000;
 const WRONG_PASSWORD = 'wrong-password';
@@ -15,11 +15,7 @@ let menu: Terminal;
 before(() => {
     uploadDemoProject();
     sudoPassword = readSudoPassword();
-    menu = startInTerminal(['npm', 'run', 'menu'], {
-        ...process.env,
-        MYHOME_CONFIG_PATH: CONFIG_PATH,
-        MYHOME_SERVER_ROLES: 'base,ssh',
-    });
+    menu = startInTerminal(['npm', 'run', 'vm:menu']);
 });
 
 after(() => menu?.stop());

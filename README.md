@@ -111,6 +111,10 @@ brew install lima
 npm run test:e2e
 # Keep the VM and reuse it next time, e.g. to run a single spec
 KEEP_VM=1 npm run test:e2e menu
+
+# Try the menu on the kept VM, it asks for the VM's sudo password
+npm run vm:password
+npm run vm:menu
 ```
 
 ## 🎫 License

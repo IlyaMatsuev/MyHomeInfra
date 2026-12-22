@@ -18,6 +18,7 @@ on:
       - src/**
       - e2e/**
       - scripts/e2e.sh
+      - scripts/vm-menu.sh
       - package.json
       - package-lock.json
       - tsconfig.json

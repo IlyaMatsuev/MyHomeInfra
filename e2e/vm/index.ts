@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import type { PlaybookResult } from './vm.interface.ts';
 
 export const VM_HOST = 'lima-myhome-e2e';
-export const CONFIG_PATH = 'e2e/config.yaml';
+const CONFIG_PATH = 'e2e/config.yaml';
 const SSH_CONFIG_PATH = resolve('e2e/ssh_config');
 const SSH_WRAPPER_FOLDER = resolve('e2e/bin');
 const DEMO_PROJECT_FOLDER = 'e2e/samples/demo-project';

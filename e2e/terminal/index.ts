@@ -11,8 +11,8 @@ const POLL_INTERVAL = 50;
 // Node can't open a pseudo terminal itself, and Python is already installed for Ansible
 const RUN_IN_PSEUDO_TERMINAL = 'import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))';
 
-export function startInTerminal(command: Array<string>, env: NodeJS.ProcessEnv): Terminal {
-    const child = spawn('python3', ['-c', RUN_IN_PSEUDO_TERMINAL, ...command], { env, stdio: ['pipe', 'pipe', 'inherit'] });
+export function startInTerminal(command: Array<string>): Terminal {
+    const child = spawn('python3', ['-c', RUN_IN_PSEUDO_TERMINAL, ...command], { stdio: ['pipe', 'pipe', 'inherit'] });
     let running = true;
     child.on('close', () => (running = false));
     let output = '';
