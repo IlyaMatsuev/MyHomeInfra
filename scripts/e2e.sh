@@ -26,11 +26,7 @@ if [ -z "$KEEP_VM" ]; then
   limactl delete --force "$VM"
 fi
 
-if limactl list --quiet | grep -qx "$VM"; then
-  limactl start --tty=false "$VM"
-else
-  limactl start --tty=false --name="$VM" e2e/debian.yaml
-fi
+bash ./scripts/vm-start.sh
 
 for spec in "$@"; do
   echo "Running the $spec tests. Each result is shown when its test ends, which can take a few minutes..."

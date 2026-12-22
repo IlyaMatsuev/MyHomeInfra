@@ -112,10 +112,10 @@ npm run test:e2e
 # Keep the VM and reuse it next time, e.g. to run a single spec
 KEEP_VM=1 npm run test:e2e menu
 
-# Try the menu on the kept VM, it asks for the VM's sudo password
-npm run vm:password
+# Try the menu on the VM, which is created when there is none. It asks for the VM's sudo password
 npm run vm:menu
-# Stop and delete the kept VM
+npm run vm:password
+# Stop and delete the VM
 npm run vm:kill
 ```
 

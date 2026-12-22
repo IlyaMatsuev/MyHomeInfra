@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { delimiter, resolve } from 'node:path';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
 import { parse } from 'yaml';
 import type { PlaybookResult } from './vm.interface.ts';
 
@@ -9,6 +10,7 @@ const CONFIG_PATH = 'e2e/config.yaml';
 const SSH_CONFIG_PATH = resolve('e2e/ssh_config');
 const SSH_WRAPPER_FOLDER = resolve('e2e/bin');
 const DEMO_PROJECT_FOLDER = 'e2e/samples/demo-project';
+const GIT_SETTINGS = ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', '-c', 'commit.gpgsign=false'];
 
 const { ssh } = parse(readFileSync(CONFIG_PATH, 'utf8'));
 if (ssh?.alias !== VM_HOST) {
@@ -46,9 +48,17 @@ export function runPlaybook(...args: Array<string>): PlaybookResult {
 }
 
 export function uploadDemoProject(): void {
+    // Becomes a repository here, since a new VM has no git yet
+    const temporaryFolder = mkdtempSync(join(tmpdir(), 'myhome-e2e-'));
+    const project = join(temporaryFolder, 'demo-project');
+    cpSync(DEMO_PROJECT_FOLDER, project, { recursive: true });
+    run('git', ['init', '-q', project]);
+    run('git', ['-C', project, 'add', '.']);
+    run('git', ['-C', project, ...GIT_SETTINGS, 'commit', '-qm', 'demo']);
+
     runOnVmAsRoot('rm -rf --one-file-system ~/demo-project ~/projects');
-    run('scp', ['-q', '-r', '-F', SSH_CONFIG_PATH, DEMO_PROJECT_FOLDER, `${VM_HOST}:`]);
-    runOnVm('cd ~/demo-project && git init -q && git add . && git -c user.name=e2e -c user.email=e2e@example.com commit -qm demo');
+    run('scp', ['-q', '-r', '-F', SSH_CONFIG_PATH, project, `${VM_HOST}:`]);
+    rmSync(temporaryFolder, { recursive: true });
 }
 
 function run(command: string, args: Array<string>): string {
