@@ -1,7 +1,10 @@
 #!/bin/bash
 
 # This script starts the VM of the end-to-end tests, or creates it when there is none.
-# It's used by "npm run test:e2e" and "npm run vm:menu".
+# It's used by "npm run test:e2e" and "npm run vm:menu" too.
+
+# Usage Example:
+# $ npm run vm:start
 
 set -e
 

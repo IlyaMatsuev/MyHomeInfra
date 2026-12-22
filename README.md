@@ -115,7 +115,9 @@ KEEP_VM=1 npm run test:e2e menu
 # Try the menu on the VM, which is created when there is none. It asks for the VM's sudo password
 npm run vm:menu
 npm run vm:password
-# Stop and delete the VM
+# Stop the VM to free its memory, start it again (or create it), or delete it
+npm run vm:stop
+npm run vm:start
 npm run vm:kill
 ```
 

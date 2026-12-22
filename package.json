@@ -13,6 +13,8 @@
     "build": "rm -rf dist && tsc && tsc-alias",
     "test": "npm run --silent build && node --test \"dist/**/*.spec.js\"",
     "test:e2e": "bash ./scripts/e2e.sh",
+    "vm:start": "bash ./scripts/vm-start.sh",
+    "vm:stop": "limactl stop myhome-e2e",
     "vm:menu": "bash ./scripts/vm-menu.sh",
     "vm:password": "./e2e/bin/ssh lima-myhome-e2e cat password",
     "vm:kill": "limactl delete --force myhome-e2e",
