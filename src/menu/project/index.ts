@@ -7,17 +7,14 @@ import type { MenuItem } from '@menu/menu.interface';
 import { showSettingsMenu } from '@menu/setting';
 
 export function showProjectsMenu(): Promise<void> {
-    return showMenu(
-        () => ({
-            message: 'Services',
-            items: readProjects().map(project => ({
-                key: project.folder,
-                name: getProjectName(project),
-                run: () => showProjectMenu(project.folder),
-            })),
-        }),
-        'Back to Menu',
-    );
+    return showMenu(() => ({
+        message: 'Services',
+        items: readProjects().map(project => ({
+            key: project.folder,
+            name: getProjectName(project),
+            run: () => showProjectMenu(project.folder),
+        })),
+    }));
 }
 
 function showProjectMenu(folder: string): Promise<void> {
