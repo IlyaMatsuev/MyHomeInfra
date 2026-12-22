@@ -21,7 +21,6 @@ settings:
 dependencies:
   - name: demo-dependency
     title: Demo dependency
-    # Short scripts can be written right here
     scripts:
       install: touch ~/demo-dependency
       uninstall: rm -f ~/demo-dependency
