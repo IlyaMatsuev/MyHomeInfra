@@ -3,7 +3,7 @@ import { isCancel, printMessage } from '@common';
 import { PAGE_SIZE } from '@common/constants';
 import { initConfig } from '@config';
 import type { Project } from '@manifest/manifest.interface';
-import { deleteProject, getProjectName, installProject, uninstallProject, whyNotUninstallable } from '@project';
+import { deleteProject, getProjectName, getUninstallDisabledReason, installProject, uninstallProject } from '@project';
 import { getSudoPassword, readProjects, runPlaybook } from '@server';
 
 const HOMELAB_PLAYBOOK = process.env.MYHOME_HOMELAB_PLAYBOOK || 'site.yaml';
@@ -28,7 +28,7 @@ export async function installHomelab(): Promise<void> {
 
 export async function uninstallHomelab(): Promise<void> {
     const projects = readProjects()
-        .filter(project => !whyNotUninstallable([project, ...project.dependencies]))
+        .filter(project => !getUninstallDisabledReason([project, ...project.dependencies]))
         .toReversed();
 
     if (projects.length) {

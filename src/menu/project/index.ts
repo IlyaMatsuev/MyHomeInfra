@@ -1,4 +1,4 @@
-import { confirmUninstall, getProjectName, installProject, uninstallProject, whyNotUninstallable } from '@project';
+import { confirmUninstall, getProjectName, getUninstallDisabledReason, installProject, uninstallProject } from '@project';
 import { readProject, readProjects } from '@server';
 import { showDependenciesMenu } from '@menu/dependency';
 import { showMenu } from '@menu';
@@ -30,7 +30,7 @@ function showProjectMenu(folder: string): Promise<void> {
                 name: 'Uninstall',
                 description: 'Runs the uninstall scripts. The folder with the data stays on the server',
                 run: () => confirmUninstall(targets, () => uninstallProject(project)),
-                disabled: whyNotUninstallable(targets),
+                disabled: getUninstallDisabledReason(targets),
             },
         ];
         if (project.settings.length) {

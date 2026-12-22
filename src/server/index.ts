@@ -90,7 +90,6 @@ export function readProject(folder: string): Project {
     if (manifest === null) {
         return describeProject(folder, 'no-manifest');
     }
-    // git exits with 1 when there are no flags
     const gitConfig = readSsh(`git -C ${projectPath(folder)} config --get-regexp '^myhome\\.' || [ $? -eq 1 ]`);
     return describeProject(folder, 'ready', manifest, gitConfig);
 }

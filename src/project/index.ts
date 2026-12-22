@@ -18,7 +18,7 @@ export function getProjectName({ title, state }: Project): string {
     return title + STATE_NOTES[state];
 }
 
-export function whyNotUninstallable(targets: Array<InstallationTarget>): string | false {
+export function getUninstallDisabledReason(targets: Array<InstallationTarget>): string | false {
     const installed = targets.filter(target => target.installed);
     if (!installed.length) {
         return '(not installed)';
