@@ -24,3 +24,4 @@ dependencies:
     scripts:
       install: touch ~/demo-dependency
       uninstall: rm -f ~/demo-dependency
+      after_uninstall: test ! -e fail-after-uninstall

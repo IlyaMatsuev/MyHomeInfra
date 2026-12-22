@@ -51,6 +51,21 @@ dependencies:
     assert.equal(hasAnyScript(project, 'uninstall'), false);
 });
 
+test('knows what is installed', () => {
+    const manifest = 'dependencies: [{ name: redis }, { name: my.app }]';
+    const readInstalled = (...flags: Array<string>) => {
+        const project = describeProject('media', 'ready', manifest, flags.map(flag => `myhome.${flag}\n`).join(''));
+        return [project, ...project.dependencies].map(({ installed }) => installed);
+    };
+    const tracked = 'tracked true';
+
+    assert.deepEqual(readInstalled(), [true, true, true]);
+    assert.deepEqual(readInstalled('installed false', 'redis.installed false'), [false, false, true]);
+    assert.deepEqual(readInstalled(tracked), [false, false, false]);
+    assert.deepEqual(readInstalled(tracked, 'installed true', 'my.app.installed true'), [true, false, true]);
+    assert.equal(describeProject('media', 'missing').installed, false);
+});
+
 test('refuses settings with typos', () => {
     for (const setting of ['{ name: KEY }', '{ env: KEY, secret: yes }', '{ env: KEY, required: "true" }']) {
         assert.equal(describeProject('media', 'ready', `settings: [${setting}]`).state, 'invalid', setting);
