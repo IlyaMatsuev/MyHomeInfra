@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import type { Config, ConfigFile } from './config.interface.ts';
 
 export const CONFIG_PATH = process.env.MYHOME_CONFIG_PATH || 'group_vars/homelab/config.yaml';
+export const CONFIG_EXAMPLE_PATH = 'group_vars/homelab/config.yaml.example';
 export const CONFIG_ARGS = ['-e', `@${CONFIG_PATH}`];
 
 let config: Config | undefined;

@@ -4,15 +4,12 @@ import { isIP } from 'node:net';
 import { confirm, input, number } from '@inquirer/prompts';
 import { parse, stringify } from 'yaml';
 import { printMessage } from '@common';
-import { CONFIG_PATH, initConfig } from '@config';
+import { CONFIG_EXAMPLE_PATH, CONFIG_PATH, initConfig } from '@config';
 import { getConnectionError, runInTerminal } from '@server';
 import type { ConfigValues } from './setup.interface.ts';
 
-// The commands the menu needs, which are also their names in brew, with the instructions for the systems without brew
-const REQUIRED_PACKAGES = {
-    ansible: 'https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html',
-};
-const CONFIG_EXAMPLE_PATH = 'group_vars/homelab/config.yaml.example';
+// The commands the menu needs, which are also their names in brew
+const REQUIRED_PACKAGES = ['ansible'];
 const NAME = /^\w[\w.-]*$/;
 const NAME_MESSAGE = 'Use only letters, digits, dots, hyphens and underscores';
 
@@ -22,16 +19,16 @@ export async function installPackages(): Promise<void> {
         return;
     }
 
-    const names = missing.map(([name]) => name);
-    const message = `Install the required packages with brew (${names.join(', ')})?`;
+    const message = `Install the required packages with brew (${missing.join(', ')})?`;
     if (isInstalled('brew') && (await confirm({ message, default: true }))) {
-        await runInTerminal('brew', ['install', ...names]);
+        await runInTerminal('brew', ['install', ...missing]);
         missing = findMissingPackages();
     }
     if (missing.length) {
-        const guides = missing.map(([name, guide]) => `  ${name}: ${guide}`).join('\n');
         const note = process.platform === 'win32' ? "\nAnsible doesn't run on Windows itself, use WSL for all of it" : '';
-        throw new Error(`Install the required packages yourself, then run "npm run menu" again:\n${guides}${note}`);
+        throw new Error(
+            `Install the required packages yourself (${missing.join(', ')}), see README.md. Then run "npm run menu" again${note}`,
+        );
     }
 }
 
@@ -45,17 +42,15 @@ export async function createConfig(): Promise<void> {
     printMessage('There is no config yet, answer these questions to create it');
 
     const server_ip = await ask('Server IP address', text => Boolean(isIP(text)) || 'Enter an IP address, e.g. 192.168.0.10');
-    const server_user = await ask('Server username (not root)', text => {
-        // The server setup disables the root login
-        return text === 'root' ? "It can't be root" : NAME.test(text) || NAME_MESSAGE;
-    });
+    const server_user = await ask('Server username (not root)', text =>
+        text === 'root' ? "It can't be root" : NAME.test(text) || NAME_MESSAGE,
+    );
     const alias = await ask('Name for the SSH connection', text => NAME.test(text) || NAME_MESSAGE, ssh.alias);
     const domain = await ask('Domain for access over the Internet (optional)', text => !text || NAME.test(text) || NAME_MESSAGE);
     const public_port = domain
         ? await number({ message: 'Public SSH port', default: ssh.public_port, min: 1, max: 65535, required: true })
         : undefined;
 
-    // Saved only after the last answer, so a cancelled setup starts over
     const config = fillConfig(example, { server_ip, server_user, alias, domain: domain || undefined, public_port });
     writeFileSync(CONFIG_PATH, config, { flag: 'wx', mode: 0o600 });
     printMessage(`Saved to ${CONFIG_PATH}. The projects and the git user can be changed there`);
@@ -106,8 +101,8 @@ async function ask(message: string, validate: (text: string) => string | boolean
     return answer.trim();
 }
 
-function findMissingPackages(): Array<[string, string]> {
-    return Object.entries(REQUIRED_PACKAGES).filter(([name]) => !isInstalled(name));
+function findMissingPackages(): Array<string> {
+    return REQUIRED_PACKAGES.filter(name => !isInstalled(name));
 }
 
 function isInstalled(command: string): boolean {

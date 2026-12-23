@@ -65,8 +65,7 @@ test('sets up a new machine from the menu', async () => {
 
 test('explains what to install without brew', async () => {
     startMenu();
-    await menu.waitFor('then run "npm run menu" again');
-    await menu.waitFor('ansible: https://docs.ansible.com');
+    await menu.waitFor('Install the required packages yourself (ansible), see README.md. Then run "npm run menu" again');
     assert.equal(await menu.waitForExit(), 1);
 });
 
@@ -74,7 +73,7 @@ test('explains what to install when brew is declined', async () => {
     addCommand('brew', 'touch "$HOME/brew-arguments"');
     startMenu();
     await answer('Install the required packages with brew (ansible)?', 'n');
-    await menu.waitFor('then run "npm run menu" again');
+    await menu.waitFor('Then run "npm run menu" again');
     assert.equal(await menu.waitForExit(), 1);
     assert.ok(!existsSync(join(home, 'brew-arguments')));
 });

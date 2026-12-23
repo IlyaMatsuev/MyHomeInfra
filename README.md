@@ -11,8 +11,7 @@ This configuration was done with an assumption that you run [Debian](https://www
 The entire configuration process of your homelab server will be run from another machine in the same local network:
 
 ```shell
-npm install
-npm run menu
+npm i && npm run menu
 ```
 
 On the first run, the menu:
@@ -24,22 +23,6 @@ On the first run, the menu:
 "Install homelab" prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then installs the services you pick into `~/projects` (see below).
 
 Run the menu again whenever you want to install, uninstall or configure the services.
-
-### Without the menu
-
-The same can be done step by step. It also requires "yq" to read the config from the scripts (`brew install ansible yq` on macOS):
-
-```shell
-# Creates group_vars/homelab/config.yaml, fill in your values there
-npm run setup
-
-# Configures the SSH connection to the home server and verifies it
-npm run ssh:setup:client
-npm run ssh:verify <alias>
-
-# Sets up the server and installs all projects
-npm run infra:install
-```
 
 ### Migration
 
