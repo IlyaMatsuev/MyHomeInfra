@@ -64,6 +64,7 @@ test('shows the settings without the secrets', async () => {
     await menu.waitFor('Username: homer');
     await menu.waitFor('API key: ****');
     await menu.waitFor('Port: 8080');
+    await menu.waitFor('Log level: Everything');
     await menu.waitFor('Topics: news');
     await menu.waitFor('Dependency name: dependency');
     menu.send(`Back${ENTER}`);
@@ -84,10 +85,13 @@ test('changes only the picked settings in their files', async () => {
     await answer('Port', 'a');
     await menu.waitFor('This value has to be a number');
     menu.send(BACKSPACE.repeat('8080a'.length) + '9090' + ENTER);
+    await pick(SETTINGS, 'Log level');
+    await pick('Log level', 'Errors only');
     await pick(SETTINGS, 'Topics');
     await answer('Topics (separated by commas)', ', 123');
     await pick(SETTINGS, 'Dependency name');
     await answer('Dependency name', '-2');
+    await menu.waitFor('Log level: Errors only');
     await menu.waitFor('Dependency name: dependency-2');
     menu.send(`Back${ENTER}`);
     await answer('The changes apply after a reinstall', 'n');
@@ -96,7 +100,10 @@ test('changes only the picked settings in their files', async () => {
 
     assert.equal(
         runOnVm(`cat ${PROJECT_PATH}/configs/config.yaml`),
-        INSTALLED_YAML.replace('"Demo"', '"Demo2"').replace('8080', '9090').replace('- "news"', '- "news"\n      - "123"'),
+        INSTALLED_YAML.replace('"Demo"', '"Demo2"')
+            .replace('8080', '9090')
+            .replace('debug', 'error')
+            .replace('- "news"', '- "news"\n      - "123"'),
     );
     assert.match(runOnVm(`cat ${PROJECT_PATH}/dependency/.env`), /\nDEMO_NAME=dependency-2$/);
     assert.equal(runOnVm(`cat ${PROJECT_PATH}/.env`), envFile);

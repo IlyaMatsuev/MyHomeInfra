@@ -7,11 +7,13 @@ import type {
     DependencyEntry,
     InstallationTarget,
     ManifestFile,
+    OptionEntry,
     Project,
     ProjectState,
     ScriptName,
     SettingDefinition,
     SettingEntry,
+    SettingOption,
     SettingsEntry,
     TargetEntry,
 } from './manifest.interface.ts';
@@ -87,7 +89,8 @@ function readSettings(entry?: SettingsEntry | null): Pick<InstallationTarget, 'f
     return { files, settings: readList(entry.vars, 'settings.vars').map(setting => readSetting(setting, files)) };
 }
 
-function readSetting({ env, yaml: path, label, file, list, required, secret }: SettingEntry, files: Array<string>): SettingDefinition {
+function readSetting(entry: SettingEntry, files: Array<string>): SettingDefinition {
+    const { env, yaml: path, label, file, list, required, secret } = entry;
     if (Boolean(env) === Boolean(path)) {
         throw new Error(`every setting needs either "env" or "yaml": ${label ?? env ?? 'no label'}`);
     }
@@ -99,7 +102,27 @@ function readSetting({ env, yaml: path, label, file, list, required, secret }: S
         list: checkFlag(list, 'list'),
         required: checkFlag(required, 'required'),
         secret: checkFlag(secret, 'secret'),
+        options: readOptions(name, entry),
     };
+}
+
+function readOptions(name: string, { options, list, required, secret }: SettingEntry): Array<SettingOption> {
+    const result = readList(options, 'options').map(option => readOption(name, option));
+    if (result.length && (list || secret)) {
+        throw new Error(`"${name}" can't have "options" together with "list" or "secret"`);
+    }
+    if (required && result.some(({ value }) => !value)) {
+        throw new Error(`"${name}" is required, so its options can't be empty`);
+    }
+    return result;
+}
+
+function readOption(name: string, option: OptionEntry | null): SettingOption {
+    const value = option?.value;
+    if (!['string', 'number', 'boolean'].includes(typeof value)) {
+        throw new Error(`every option of "${name}" needs a "value"`);
+    }
+    return { label: String(option?.label ?? value), value: String(value) };
 }
 
 function findFile(name: string, files: Array<string>, isYaml: boolean, file?: string | null): string {

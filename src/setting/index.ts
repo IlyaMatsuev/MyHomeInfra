@@ -1,12 +1,13 @@
-import { input, password } from '@inquirer/prompts';
+import { input, password, select } from '@inquirer/prompts';
 import { printMessage } from '@common';
+import { PAGE_SIZE } from '@common/constants';
 import { initConfig } from '@config';
 import { readVariables, setVariable } from '@env-file';
 import type { InstallationTarget, SettingDefinition } from '@manifest/manifest.interface';
 import { readFile, writeFile } from '@server';
 import { isYamlFile, readValue, setValue } from '@yaml-file';
 import type { YamlValue } from '@yaml-file/yaml-file.interface';
-import type { Setting, SettingsFile } from './setting.interface.ts';
+import type { Choice, Setting, SettingsFile } from './setting.interface.ts';
 
 const REQUIRED_MESSAGE = 'This value is required';
 
@@ -35,7 +36,6 @@ export async function prepareSettings(target: InstallationTarget): Promise<void>
     }
 }
 
-// The same as in roles/projects/tasks/install_project.yaml
 export function getExamplePath(path: string): string {
     return path.replace(/^(.*?)(\.ya?ml)?$/, '$1.example$2');
 }
@@ -55,10 +55,29 @@ export async function askSetting(setting: Setting): Promise<string | undefined> 
     if (setting.comments) {
         printMessage(setting.comments);
     }
+    if (setting.options.length) {
+        return askOption(setting);
+    }
     return setting.secret ? askSecret(setting) : askText(setting);
 }
 
-export function formatSetting({ value, secret, required }: Setting): string {
+export function getChoices(setting: Setting): Array<Choice> {
+    const { value: current, options, required } = setting;
+    const choices = options.map(({ label, value }) => {
+        const result = value === current || validate(setting, value);
+        return { name: label, value, disabled: result !== true && `(${result})` };
+    });
+    if (options.some(({ value }) => value === current) || (required && !current)) {
+        return choices;
+    }
+    return [{ name: formatSetting(setting), value: current, disabled: false }, ...choices];
+}
+
+export function formatSetting({ value, secret, required, options }: Setting): string {
+    const option = options.find(candidate => candidate.value === value);
+    if (option) {
+        return option.label;
+    }
     if (!value) {
         return required ? '(missing)' : '(empty)';
     }
@@ -97,6 +116,12 @@ function validate(setting: Setting, value: string): true | string {
     } catch (error) {
         return (error as Error).message;
     }
+}
+
+async function askOption(setting: Setting): Promise<string | undefined> {
+    const { value } = setting;
+    const answer = await select({ message: getLabel(setting), pageSize: PAGE_SIZE, default: value, choices: getChoices(setting) });
+    return answer === value ? undefined : answer;
 }
 
 async function askSecret(setting: Setting): Promise<string | undefined> {

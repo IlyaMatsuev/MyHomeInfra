@@ -2,6 +2,11 @@ export type ScriptName = 'install' | 'uninstall';
 
 export type Scripts = Partial<Record<ScriptName | `${ScriptName}_root` | `after_${ScriptName}`, string>>;
 
+export interface SettingOption {
+    label: string;
+    value: string;
+}
+
 export interface SettingDefinition {
     // The variable's name, or the path inside a YAML file. Not unique, since the files can have the same ones
     name: string;
@@ -10,6 +15,7 @@ export interface SettingDefinition {
     list: boolean;
     required: boolean;
     secret: boolean;
+    options: Array<SettingOption>;
 }
 
 export interface InstallationTarget {
@@ -34,6 +40,11 @@ export interface Project extends InstallationTarget {
     dependencies: Array<Dependency>;
 }
 
+export interface OptionEntry {
+    label?: string;
+    value?: string | number | boolean | null;
+}
+
 export interface SettingEntry {
     env?: string | null;
     yaml?: string | null;
@@ -42,6 +53,7 @@ export interface SettingEntry {
     list?: boolean;
     required?: boolean;
     secret?: boolean;
+    options?: Array<OptionEntry> | null;
 }
 
 export interface SettingsEntry {

@@ -4,6 +4,7 @@ server:
   # Port to listen on
   port: 8080
   timeout: 30 # seconds
+  log_level: debug
   api_key:
 
 accounts:

@@ -7,7 +7,6 @@ export function printMessage(message: string): void {
     console.log(`\n${message}\n`);
 }
 
-// Reads the comments right above the last line of the text, without the "#"
 export function readCommentsAbove(text: string): string {
     const lines = text.split(/\r?\n/).slice(0, -1);
     const firstComment = lines.findLastIndex(line => !line.trim().startsWith('#')) + 1;

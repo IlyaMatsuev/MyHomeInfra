@@ -55,6 +55,12 @@ settings:
       env: LOG_LEVEL
       # Optional: one of the "files" above, the first one of the same type by default
       file: *worker
+      # Optional: the only values to pick from, instead of typing one. Shown by their labels, or by the values without them
+      options:
+        - label: Everything
+          value: debug
+        - label: Errors only
+          value: error
 
 # Other apps the project needs, installed before it in this order. Each can be managed separately
 dependencies:

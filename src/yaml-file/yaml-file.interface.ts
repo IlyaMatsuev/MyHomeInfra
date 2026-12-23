@@ -6,12 +6,10 @@ export interface YamlValue {
 export interface YamlLocation {
     keys: Array<unknown>;
     node: unknown;
-    // Where the last key starts
-    position?: number;
+    lastKeyStart?: number;
 }
 
 export interface ChangeOptions {
-    // The text of the example file, for the types of the values missing in the changed one
     example?: string;
     list?: boolean;
 }

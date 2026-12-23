@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SettingDefinition } from '@manifest/manifest.interface';
-import { changeText, describeSetting, getExamplePath } from './index.ts';
+import { changeText, describeSetting, formatSetting, getChoices, getExamplePath } from './index.ts';
 
-const DEFINITION: SettingDefinition = { name: 'TZ', label: 'Time zone', file: '.env', required: false, secret: false, list: false };
+const DEFINITION: SettingDefinition = {
+    name: 'TZ',
+    label: 'Time zone',
+    file: '.env',
+    required: false,
+    secret: false,
+    list: false,
+    options: [],
+};
 
 test('finds the example of a file', () => {
     assert.equal(getExamplePath('.env'), '.env.example');
@@ -38,4 +46,30 @@ test('tells which file is broken', () => {
         () => describeSetting(definition, { path: 'a.yaml', text: '', example: 'tz: [' }),
         /^Error: a\.example\.yaml: not valid YAML/,
     );
+});
+
+test("shows the picked option's label", () => {
+    const options = [{ label: 'Everything', value: 'debug' }];
+    const format = (text: string) => formatSetting(describeSetting({ ...DEFINITION, options }, { path: '.env', text, example: '' }));
+    assert.equal(format('TZ=debug\n'), 'Everything');
+    assert.equal(format('TZ=other\n'), 'other');
+    assert.equal(format('TZ=\n'), '(empty)');
+});
+
+test('offers the options, and the current value when it is not one of them', () => {
+    const options = [
+        { label: 'Low', value: '1' },
+        { label: 'Broken', value: 'high' },
+    ];
+    const getOffered = (value: string, required = false) => {
+        const source = { path: 'config.yaml', text: `level: ${value}\n`, example: 'level: 5\n' };
+        return getChoices(describeSetting({ ...DEFINITION, name: 'level', file: 'config.yaml', required, options }, source));
+    };
+    const low = { name: 'Low', value: '1', disabled: false };
+    const broken = { name: 'Broken', value: 'high', disabled: '(This value has to be a number)' };
+
+    assert.deepEqual(getOffered('1'), [low, broken]);
+    assert.deepEqual(getOffered('7'), [{ name: '7', value: '7', disabled: false }, low, broken]);
+    assert.deepEqual(getOffered(''), [{ name: '(empty)', value: '', disabled: false }, low, broken]);
+    assert.deepEqual(getOffered('', true), [low, broken]);
 });

@@ -7,7 +7,6 @@ import type { ChangeOptions, YamlLocation, YamlValue } from './yaml-file.interfa
 const PARSE_OPTIONS = { intAsBigInt: true, logLevel: 'error' } as const;
 // Long lines stay on one line
 const PRINT_OPTIONS = { lineWidth: 0 };
-// The same text can have other values in them, like 0777 or "yes". Most of the apps support 1.1
 const YAML_VERSIONS = ['1.1', '1.2'] as const;
 
 export function isYamlFile(path: string): boolean {
@@ -19,10 +18,10 @@ export function isValidPath(path: unknown): boolean {
 }
 
 export function readValue(text: string, path: string): YamlValue {
-    const { node, position } = locate(parseDocument(text), path);
+    const { node, lastKeyStart } = locate(parseDocument(text), path);
     return {
         value: formatNode(node, text),
-        comments: position === undefined ? '' : readCommentsAbove(text.slice(0, position)),
+        comments: lastKeyStart === undefined ? '' : readCommentsAbove(text.slice(0, lastKeyStart)),
     };
 }
 
@@ -38,8 +37,7 @@ export function setValue(text: string, path: string, value: string, { example = 
     const source = list ? items.map(item => toItemSource(item, current, sample, text)) : toSource(value, sample);
     const changes = Array.isArray(source)
         ? [() => rewrite(document, keys, createList(document, current, items, source))]
-        : // Tried first, since the package can also change how the other values are written
-          [() => replaceScalar(text, current, source), () => rewrite(document, keys, parseDocument(source).contents)];
+        : [() => replaceScalar(text, current, source), () => rewrite(document, keys, parseDocument(source).contents)];
 
     for (const change of changes) {
         const changed = tryChange(text, change, keys, source);
@@ -69,14 +67,14 @@ function locate(document: yaml.Document, path: string): YamlLocation {
             const key = yaml.isScalar(pair?.key) ? pair.key : undefined;
             location.keys.push(key ? key.value : name);
             location.node = pair?.value;
-            location.position = key?.range?.[0];
+            location.lastKeyStart = key?.range?.[0];
         } else {
             // As text, a missing list would be created as an object with the key "0"
             const key = /^\d+$/.test(name) ? Number(name) : name;
             const item = yaml.isSeq(parent) && typeof key === 'number' ? parent.items[key] : undefined;
             location.keys.push(key);
             location.node = item;
-            location.position = yaml.isNode(item) ? item.range?.[0] : undefined;
+            location.lastKeyStart = yaml.isNode(item) ? item.range?.[0] : undefined;
         }
     }
     return location;
@@ -122,7 +120,6 @@ function splitList(value: string): Array<string> {
         .filter(Boolean);
 }
 
-// Returns the value as it's written in YAML, with the type of the sample
 function toSource(value: string, sample: unknown): string {
     const sampleValue = yaml.isScalar(sample) ? sample.value : null;
     if (typeof sampleValue !== 'string') {
@@ -171,13 +168,11 @@ function check(isValid: boolean, text: string, type: string): string {
 
 function createList(document: yaml.Document, current: unknown, items: Array<string>, sources: Array<string>): yaml.YAMLSeq {
     const list = yaml.isSeq(current) ? current : (document.createNode([]) as yaml.YAMLSeq);
-    // The items that stay keep their comments and quotes
     list.items = items.map((item, index) => findItem(current, item) ?? parseDocument(sources[index] ?? '').contents);
     return list;
 }
 
 function rewrite(document: yaml.Document, keys: Array<unknown>, node: unknown): string {
-    // An empty parent ("github:") can't be filled by the package, so it's replaced
     const isMissing = (_: unknown, index: number) => isEmpty(document.getIn(keys.slice(0, index + 1), true));
     const depth = keys.findIndex(isMissing) + 1 || keys.length;
     const nested = keys.slice(depth).reduceRight((inner, key) => setPlain(undefined, [key], inner), node);
@@ -194,7 +189,6 @@ function replaceScalar(text: string, node: unknown, source: string): string | un
     return before + (before.endsWith(':') ? ' ' : '') + source + (after.startsWith('#') ? ' ' : '') + after;
 }
 
-// Returns the changed text, or nothing when it's broken or when something else has changed in it
 function tryChange(
     text: string,
     change: () => string | undefined,

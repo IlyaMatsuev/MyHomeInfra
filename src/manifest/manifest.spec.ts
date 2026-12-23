@@ -48,20 +48,20 @@ dependencies:
   - name: redis
 `,
     );
-    const flags = { required: false, secret: false, list: false };
+    const defaults = { required: false, secret: false, list: false, options: [] };
     assert.equal(project.error, undefined);
     assert.deepEqual(project.files, ['.env', 'configs/config.yaml', 'app/.env', 'other.yml']);
     assert.deepEqual(project.settings, [
-        { ...flags, name: 'API_KEY', label: 'Key', file: '.env', required: true, secret: true },
-        { ...flags, name: 'TTL', label: 'TTL', file: 'app/.env' },
-        { ...flags, name: 'github.0.repositories', label: 'github.0.repositories', file: 'configs/config.yaml', list: true },
-        { ...flags, name: 'name', label: 'Name', file: 'other.yml' },
+        { ...defaults, name: 'API_KEY', label: 'Key', file: '.env', required: true, secret: true },
+        { ...defaults, name: 'TTL', label: 'TTL', file: 'app/.env' },
+        { ...defaults, name: 'github.0.repositories', label: 'github.0.repositories', file: 'configs/config.yaml', list: true },
+        { ...defaults, name: 'name', label: 'Name', file: 'other.yml' },
     ]);
 
     const [radarr, sonarr, redis] = project.dependencies;
     assert.equal(radarr?.title, 'radarr');
     assert.deepEqual(radarr?.files, ['.env']);
-    assert.deepEqual(radarr?.settings, [{ ...flags, name: 'PASS', label: 'PASS', file: '.env', secret: true }]);
+    assert.deepEqual(radarr?.settings, [{ ...defaults, name: 'PASS', label: 'PASS', file: '.env', secret: true }]);
     assert.deepEqual([sonarr?.files, sonarr?.settings], [['sonarr/config.yaml'], []]);
     assert.deepEqual([redis?.files, redis?.settings], [[], []]);
     assert.equal(hasAnyScript(project, 'install'), true);
@@ -98,6 +98,36 @@ test('refuses settings with typos', () => {
     ]) {
         const manifest = `settings: { files: [.env, config.yaml], vars: [${setting}] }`;
         assert.equal(describeProject('media', 'ready', manifest).state, 'invalid', setting);
+    }
+});
+
+test('reads the options of a setting', () => {
+    const manifest = `settings:
+  vars:
+    - env: LOG_LEVEL
+      options: [{ label: Everything, value: debug }, { value: info }, { label: Default, value: '' }, { value: 1 }, { value: true }]
+`;
+    assert.deepEqual(describeProject('media', 'ready', manifest).settings[0]?.options, [
+        { label: 'Everything', value: 'debug' },
+        { label: 'info', value: 'info' },
+        { label: 'Default', value: '' },
+        { label: '1', value: '1' },
+        { label: 'true', value: 'true' },
+    ]);
+});
+
+test('refuses options that can not be picked', () => {
+    for (const setting of [
+        'options: { value: a }',
+        'options: [a]',
+        'options: [{ label: A }]',
+        'options: [{ value: [a] }]',
+        "options: [{ value: '' }], required: true",
+        'options: [{ value: a }], list: true',
+        'options: [{ value: a }], secret: true',
+    ]) {
+        const { error = '' } = describeProject('media', 'ready', `settings: { vars: [{ env: KEY, ${setting} }] }`);
+        assert.match(error, /option/, setting);
     }
 });
 

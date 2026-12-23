@@ -33,6 +33,13 @@ settings:
       yaml: server.title
     - label: Port
       yaml: server.port
+    - label: Log level
+      yaml: server.log_level
+      options:
+        - label: Everything
+          value: debug
+        - label: Errors only
+          value: error
     - label: Topics
       yaml: accounts.0.topics
       list: true
