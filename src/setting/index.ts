@@ -1,45 +1,54 @@
 import { input, password } from '@inquirer/prompts';
 import { printMessage } from '@common';
 import { initConfig } from '@config';
-import type { EnvVariable } from '@env-file/env-file.interface';
 import { readVariables, setVariable } from '@env-file';
 import type { InstallationTarget, SettingDefinition } from '@manifest/manifest.interface';
 import { readFile, writeFile } from '@server';
+import { isYamlFile, readValue, setValue } from '@yaml-file';
+import type { YamlValue } from '@yaml-file/yaml-file.interface';
 import type { Setting, SettingsFile } from './setting.interface.ts';
 
 const REQUIRED_MESSAGE = 'This value is required';
 
-export function readSettings({ folder, envFile, settings }: InstallationTarget): SettingsFile {
-    const content = readFile(folder, envFile);
-    const example = readFile(folder, `${envFile}.example`) ?? '';
-    const text = content ?? example;
-    return { exists: content !== null, text, settings: describeSettings(settings, text, example) };
+export function readSettings({ folder, settings }: InstallationTarget): Array<Setting> {
+    const files = new Map([...new Set(settings.map(({ file }) => file))].map(path => [path, readSettingsFile(folder, path)]));
+    return settings.map(setting => describeSetting(setting, files.get(setting.file) as SettingsFile));
 }
 
-export function saveSetting({ folder, envFile }: InstallationTarget, file: SettingsFile, setting: Setting, value: string): void {
-    const text = setVariable(file.text, setting.name, value);
-    writeFile(folder, envFile, text);
-    file.text = text;
+export function saveSetting({ folder }: InstallationTarget, setting: Setting, value: string): void {
+    const text = changeText(setting, value);
+    writeFile(folder, setting.file, text);
+    setting.source.text = text;
 }
 
 export async function prepareSettings(target: InstallationTarget): Promise<void> {
-    if (!target.settings.length) {
-        return;
-    }
+    createMissingFiles(target);
 
     const env = initConfig().projects.repos.find(({ folder }) => folder === target.folder)?.env;
-    const file = readSettings(target);
-    if (!file.exists) {
-        writeFile(target.folder, target.envFile, file.text);
-    }
-
-    for (const setting of file.settings.filter(({ required, value }) => required && !value)) {
-        const value = String(env?.[setting.name] ?? '') || (await askSetting(setting));
+    for (const setting of readSettings(target).filter(({ required, value }) => required && !value)) {
+        const configValue = isYamlFile(setting.file) ? '' : String(env?.[setting.name] ?? '');
+        const value = configValue || (await askSetting(setting));
         if (value !== undefined) {
             // Saved right away, so a cancelled install continues from the next one
-            saveSetting(target, file, setting, value);
+            saveSetting(target, setting, value);
         }
     }
+}
+
+// The same as in roles/projects/tasks/install_project.yaml
+export function getExamplePath(path: string): string {
+    return path.replace(/^(.*?)(\.ya?ml)?$/, '$1.example$2');
+}
+
+export function describeSetting(definition: SettingDefinition, source: SettingsFile): Setting {
+    const current = readText(definition, source.path, source.text);
+    const example = readText(definition, getExamplePath(source.path), source.example);
+    const comments = example.comments || current.comments;
+    return { ...definition, value: current.value, exampleValue: example.value, comments, source };
+}
+
+export function changeText({ name, file, list, source }: Setting, value: string): string {
+    return isYamlFile(file) ? setValue(source.text, name, value, { example: source.example, list }) : setVariable(source.text, name, value);
 }
 
 export async function askSetting(setting: Setting): Promise<string | undefined> {
@@ -56,39 +65,70 @@ export function formatSetting({ value, secret, required }: Setting): string {
     return secret ? '****' : value.replace(/\s*\n\s*/g, ' ');
 }
 
-function describeSettings(definitions: Array<SettingDefinition>, text: string, example: string): Array<Setting> {
-    const current = indexByName(readVariables(text));
-    const examples = indexByName(readVariables(example));
-    return definitions.map(setting => ({
-        ...setting,
-        value: current.get(setting.name)?.value ?? '',
-        exampleValue: examples.get(setting.name)?.value ?? '',
-        comments: examples.get(setting.name)?.comments || current.get(setting.name)?.comments || '',
-    }));
+function readText({ name }: SettingDefinition, path: string, text: string): YamlValue {
+    if (!isYamlFile(path)) {
+        return readVariables(text).find(variable => variable.name === name) ?? { value: '', comments: '' };
+    }
+    try {
+        return readValue(text, name);
+    } catch (error) {
+        throw new Error(`${path}: ${(error as Error).message}`, { cause: error });
+    }
 }
 
-function indexByName(variables: Array<EnvVariable>): Map<string, EnvVariable> {
-    return new Map(variables.map(variable => [variable.name, variable]));
+function readSettingsFile(folder: string, path: string): SettingsFile {
+    const example = readFile(folder, getExamplePath(path)) ?? '';
+    return { path, text: readFile(folder, path) ?? example, example };
 }
 
-async function askSecret({ label, value, required }: Setting): Promise<string | undefined> {
+function createMissingFiles({ folder, files }: InstallationTarget): void {
+    for (const path of files) {
+        const example = readFile(folder, getExamplePath(path));
+        if (example !== null && readFile(folder, path) === null) {
+            writeFile(folder, path, example);
+        }
+    }
+}
+
+function validate(setting: Setting, value: string): true | string {
+    try {
+        changeText(setting, value);
+        return true;
+    } catch (error) {
+        return (error as Error).message;
+    }
+}
+
+async function askSecret(setting: Setting): Promise<string | undefined> {
+    const { value, required } = setting;
+    const label = getLabel(setting);
     const answer = await password({
         message: value ? `${label} (leave empty to keep the current one)` : label,
         mask: '*',
-        validate: text => Boolean(text || value || !required) || REQUIRED_MESSAGE,
+        validate: text => (text ? validate(setting, text) : Boolean(value || !required) || REQUIRED_MESSAGE),
     });
     return answer || undefined;
 }
 
-async function askText({ label, value, exampleValue, required }: Setting): Promise<string | undefined> {
+async function askText(setting: Setting): Promise<string | undefined> {
+    const { value, exampleValue, required } = setting;
     if (exampleValue && exampleValue !== value) {
         printMessage(`Example: ${exampleValue}`);
     }
     const answer = await input({
-        message: label,
+        message: getLabel(setting),
         default: value,
         prefill: 'editable',
-        validate: text => Boolean(text.trim() || !required) || REQUIRED_MESSAGE,
+        validate: text => {
+            if (required && !text.trim()) {
+                return REQUIRED_MESSAGE;
+            }
+            return text === value || validate(setting, text);
+        },
     });
     return answer === value ? undefined : answer;
+}
+
+function getLabel({ label, list }: Setting): string {
+    return list ? `${label} (separated by commas)` : label;
 }

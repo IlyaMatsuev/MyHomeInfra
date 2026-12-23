@@ -10,6 +10,8 @@ title: My Project
 # The files included in the git history are excluded from migration
 state:
   - .env
+  - configs/config.yaml
+  - worker/.env
   - data
 
 scripts:
@@ -24,27 +26,48 @@ scripts:
   after_install: bash scripts/after_install.sh
   after_uninstall: bash scripts/after_uninstall.sh
 
-# Variables in the project's .env, which is created from .env.example when missing
+# Shown and changed in the menu ("npm run menu")
 settings:
-  - label: API key
-    env: API_KEY
-    # Asked during the installation when it's empty, so leave it empty in the example. False by default
-    required: true
-    # Its value is never displayed. False by default
-    secret: true
-  - label: Cache lifetime (seconds)
-    env: CACHE_TTL
+  # Optional: env and YAML (.yaml or .yml) files with the settings, only ".env" by default
+  # Each is created from its example when missing: ".env" from ".env.example", "config.yaml" from "config.example.yaml"
+  files:
+    - .env
+    - configs/config.yaml
+    # "&worker" is a YAML anchor: a name for this path, so that "*worker" below repeats it without writing it again
+    - &worker worker/.env
+  vars:
+    - label: API key
+      # The variable's name in an env file
+      env: API_KEY
+      # Asked during the installation when it's empty, so leave it empty in the example. False by default
+      required: true
+      # Its value is never displayed. False by default
+      secret: true
+    - label: Cache lifetime (seconds)
+      # Or the path inside a YAML file, with the position for lists (starts with 0): "accounts.0.username"
+      # The new value keeps the type of the current one, or of the example's when it's empty
+      yaml: cache.ttl
+    - label: Allowed users
+      yaml: accounts.0.allowed_users
+      # A list of simple values, typed and shown as "one, two". False by default
+      list: true
+    - label: Worker's log level
+      env: LOG_LEVEL
+      # Optional: one of the "files" above, the first one of the same type by default
+      file: *worker
 
 # Other apps the project needs, installed before it in this order. Each can be managed separately
 dependencies:
   - name: redis
     title: Redis
-    # Optional: the dependency's own env file, ".env" by default. It's created from "<envFile>.example" when missing
-    envFile: configs/redis/.env.redis
+    # The same format as above
     settings:
-      - label: Redis password
-        env: REDIS_PASSWORD
-        secret: true
+      files:
+        - configs/redis/.env.redis
+      vars:
+        - label: Redis password
+          env: REDIS_PASSWORD
+          secret: true
     scripts:
       install: docker compose up redis -d
       uninstall: docker compose rm --stop --force redis

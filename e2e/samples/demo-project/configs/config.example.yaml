@@ -1,0 +1,14 @@
+# How the demo is served
+server:
+  title: "Demo"
+  # Port to listen on
+  port: 8080
+  timeout: 30 # seconds
+  api_key:
+
+accounts:
+  - username: ""
+    # Topics to follow
+    topics:
+      - "news"
+    role: admin
