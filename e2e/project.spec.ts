@@ -9,6 +9,11 @@ const USER_FILE = '~/demo-user-file';
 const ROOT_FILE = '/etc/demo-root-file';
 const DEPENDENCY_FILE = '~/demo-dependency';
 const DEPENDENCY_FLAG = 'demo-dependency.installed';
+const SETTINGS_FILES = [
+    ['.env', '.env.example'],
+    ['configs/config.yaml', 'configs/config.example.yaml'],
+    ['dependency/.env', 'dependency/.env.example'],
+];
 
 before(uploadDemoProject);
 
@@ -100,6 +105,17 @@ test('installs all projects with the server setup', () => {
     assertSuccess(runPlaybook('site.yaml', '--tags', 'projects'));
     assert.ok(existsOnVm(USER_FILE));
     assert.deepEqual(['tracked', DEPENDENCY_FLAG, 'installed'].map(readFlag), ['true', 'true', 'true']);
+});
+
+test('creates only the missing settings files from their examples', () => {
+    for (const [file, example] of SETTINGS_FILES) {
+        assert.equal(runOnVm(`cd ${PROJECT_PATH} && stat -c %a ${file} && cmp ${file} ${example}`), '600');
+    }
+
+    runOnVm(`cd ${PROJECT_PATH} && rm .env && echo 'changed: true' > configs/config.yaml`);
+    assertSuccess(runPlaybook('site.yaml', '--tags', 'projects'));
+    assert.ok(existsOnVm(`${PROJECT_PATH}/.env`));
+    assert.equal(runOnVm(`cat ${PROJECT_PATH}/configs/config.yaml`), 'changed: true');
 });
 
 function runAction(service: string, action: string, ...args: Array<string>): PlaybookResult {

@@ -8,15 +8,44 @@ scripts:
   after_install: bash ./scripts/after_install.sh
 
 settings:
-  - label: Name
-    env: DEMO_NAME
-    required: true
-  - label: Token
-    env: DEMO_TOKEN
-    required: true
-    secret: true
-  - label: Message
-    env: DEMO_MESSAGE
+  files:
+    - .env
+    - configs/config.yaml
+    - &dependency dependency/.env
+  vars:
+    - label: Name
+      env: DEMO_NAME
+      required: true
+    - label: Token
+      env: DEMO_TOKEN
+      required: true
+      secret: true
+    - label: Message
+      env: DEMO_MESSAGE
+    - label: Username
+      yaml: accounts.0.username
+      required: true
+    - label: API key
+      yaml: server.api_key
+      required: true
+      secret: true
+    - label: Title
+      yaml: server.title
+    - label: Port
+      yaml: server.port
+    - label: Log level
+      yaml: server.log_level
+      options:
+        - label: Everything
+          value: debug
+        - label: Errors only
+          value: error
+    - label: Topics
+      yaml: accounts.0.topics
+      list: true
+    - label: Dependency name
+      env: DEMO_NAME
+      file: *dependency
 
 dependencies:
   - name: demo-dependency

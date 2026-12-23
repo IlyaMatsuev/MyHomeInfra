@@ -1,12 +1,21 @@
-import type { EnvVariable } from '@env-file/env-file.interface';
 import type { SettingDefinition } from '@manifest/manifest.interface';
 
-export interface Setting extends SettingDefinition, EnvVariable {
-    exampleValue: string;
+export interface Choice {
+    name: string;
+    value: string;
+    disabled: string | false;
 }
 
 export interface SettingsFile {
-    exists: boolean;
+    path: string;
+    // The example's text when the file is missing
     text: string;
-    settings: Array<Setting>;
+    example: string;
+}
+
+export interface Setting extends SettingDefinition {
+    value: string;
+    exampleValue: string;
+    comments: string;
+    source: SettingsFile;
 }

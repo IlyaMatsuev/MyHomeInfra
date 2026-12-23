@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { ENTER, SPACE, startInTerminal } from './terminal/index.ts';
 import type { Terminal } from './terminal/terminal.interface.ts';
@@ -7,9 +8,14 @@ import { VM_HOST, existsOnVm, readSudoPassword, runOnVm, runPlaybook, uploadDemo
 const SERVER_TIMEOUT = 15 * 60 * 1000;
 const WRONG_PASSWORD = 'wrong-password';
 const SECRET = 'demo-secret-token';
+const YAML_SECRET = 'demo-yaml-secret';
 const PROJECT_PATH = '~/projects/demo-project';
 const INTERACTIVE_FILE = '~/demo-interactive';
 const UNINSTALL_DISABLED = '- Uninstall (not installed)';
+const SETTINGS = 'Demo project > Settings';
+const BACKSPACE = '\u007F';
+const YAML_EXAMPLE = readFileSync('e2e/samples/demo-project/configs/config.example.yaml', 'utf8').trim();
+const INSTALLED_YAML = YAML_EXAMPLE.replace('username: ""', 'username: "homer"').replace('api_key:', `api_key: ${YAML_SECRET}`);
 
 let sudoPassword: string;
 let menu: Terminal;
@@ -33,6 +39,8 @@ test('installs the homelab', async () => {
     menu.send(ENTER);
     await answer('Name', 'Homer');
     await answer('Token', SECRET);
+    await answer('Username', 'homer');
+    await answer('API key', YAML_SECRET);
     await menu.waitFor('Favorite color?');
     menu.send(`blue${ENTER}`);
     await menu.waitFor('Demo project is installed');
@@ -41,19 +49,64 @@ test('installs the homelab', async () => {
         runOnVm(`cat ${PROJECT_PATH}/.env`),
         `# Who the demo greets\nDEMO_NAME=Homer\nDEMO_TOKEN=${SECRET}\nDEMO_MESSAGE="Welcome home"\nDEMO_COLOR=blue`,
     );
+    assert.equal(runOnVm(`cat ${PROJECT_PATH}/configs/config.yaml`), INSTALLED_YAML);
+    assert.equal(runOnVm(`cat ${PROJECT_PATH}/dependency/.env`), "# Not the same as in the project's .env\nDEMO_NAME=dependency");
     assert.ok(existsOnVm(INTERACTIVE_FILE));
 });
 
-test('shows the settings without the secret', async () => {
+test('shows the settings without the secrets', async () => {
     await pick('MyHome', 'Services');
     await pick('Services', 'Demo project');
     await pick('Demo project', 'Settings');
     await menu.waitFor('Name: Homer');
     await menu.waitFor('Token: ****');
     await menu.waitFor('Message: Welcome home');
+    await menu.waitFor('Username: homer');
+    await menu.waitFor('API key: ****');
+    await menu.waitFor('Port: 8080');
+    await menu.waitFor('Log level: Everything');
+    await menu.waitFor('Topics: news');
+    await menu.waitFor('Dependency name: dependency');
     menu.send(`Back${ENTER}`);
     await pick('Demo project', 'Back');
     await pick('Services', 'Back');
+});
+
+test('changes only the picked settings in their files', async () => {
+    const envFile = runOnVm(`cat ${PROJECT_PATH}/.env`);
+    await pick('MyHome', 'Services');
+    await pick('Services', 'Demo project');
+    await pick('Demo project', 'Settings');
+
+    await pick(SETTINGS, 'Title');
+    await answer('Title', '2');
+    await pick(SETTINGS, 'Port');
+    await menu.waitFor('Port to listen on');
+    await answer('Port', 'a');
+    await menu.waitFor('This value has to be a number');
+    menu.send(BACKSPACE.repeat('8080a'.length) + '9090' + ENTER);
+    await pick(SETTINGS, 'Log level');
+    await pick('Log level', 'Errors only');
+    await pick(SETTINGS, 'Topics');
+    await answer('Topics (separated by commas)', ', 123');
+    await pick(SETTINGS, 'Dependency name');
+    await answer('Dependency name', '-2');
+    await menu.waitFor('Log level: Errors only');
+    await menu.waitFor('Dependency name: dependency-2');
+    menu.send(`Back${ENTER}`);
+    await answer('The changes apply after a reinstall', 'n');
+    await pick('Demo project', 'Back');
+    await pick('Services', 'Back');
+
+    assert.equal(
+        runOnVm(`cat ${PROJECT_PATH}/configs/config.yaml`),
+        INSTALLED_YAML.replace('"Demo"', '"Demo2"')
+            .replace('8080', '9090')
+            .replace('debug', 'error')
+            .replace('- "news"', '- "news"\n      - "123"'),
+    );
+    assert.match(runOnVm(`cat ${PROJECT_PATH}/dependency/.env`), /\nDEMO_NAME=dependency-2$/);
+    assert.equal(runOnVm(`cat ${PROJECT_PATH}/.env`), envFile);
 });
 
 test('shows only the errors of a failed installation', async () => {
@@ -143,7 +196,7 @@ test("can't uninstall what is only downloaded", async () => {
 test('exits without having shown any secret', async () => {
     await pick('MyHome', 'Exit');
     assert.equal(await menu.waitForExit(), 0);
-    for (const secret of [SECRET, WRONG_PASSWORD, sudoPassword]) {
+    for (const secret of [SECRET, YAML_SECRET, WRONG_PASSWORD, sudoPassword]) {
         assert.ok(!menu.readOutput().includes(secret));
     }
 });

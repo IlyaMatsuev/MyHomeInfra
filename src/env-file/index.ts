@@ -1,4 +1,5 @@
 import { isDeepStrictEqual, parseEnv } from 'node:util';
+import { readCommentsAbove } from '@common';
 import type { EnvVariable } from './env-file.interface.ts';
 
 const VARIABLE_NAME = /^[A-Za-z_]\w*$/;
@@ -41,14 +42,7 @@ export function setVariable(text: string, name: string, value: string): string {
 }
 
 function findComments(text: string, name: string): string {
-    const lines = text.split(/\r?\n/);
-    const above = lines.slice(
-        0,
-        lines.findLastIndex(line => VARIABLE_START.exec(line)?.[1] === name),
-    );
-    const firstComment = above.findLastIndex(line => !line.trim().startsWith('#')) + 1;
-    return above
-        .slice(firstComment)
-        .map(line => line.trim().replace(/^#+\s?/, ''))
-        .join('\n');
+    const lines = text.split('\n');
+    const index = lines.findLastIndex(line => VARIABLE_START.exec(line)?.[1] === name);
+    return readCommentsAbove(lines.slice(0, index + 1).join('\n'));
 }
