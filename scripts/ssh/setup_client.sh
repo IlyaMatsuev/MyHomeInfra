@@ -5,7 +5,7 @@
 #  2. Adds SSH config hosts ~/.ssh/config
 #  3. Copies the public key to the server (requires password authentication on the server)
 #
-# Run it before "npm run infra:install", whose ssh role disables password authentication on the server.
+# Run it before the server setup, whose ssh role disables password authentication on the server.
 
 # Usage Example:
 # $ npm run ssh:setup:client
@@ -33,7 +33,8 @@ if [ $# -eq 0 ]; then
   SERVER_IP="$(read_config ssh.server_ip)"
   SERVER_USER="$(read_config ssh.server_user)"
   PUBLIC_PORT="$(read_config ssh.public_port)"
-  DOMAIN="${DOMAIN:-$(read_config dns.domain)}"
+  # Unlike the others, it can be empty
+  DOMAIN="${DOMAIN:-$(yq '.dns.domain // ""' "$HOMELAB_CONFIG")}"
 else
   ALIAS="$1"
   SERVER_IP="$2"
@@ -99,8 +100,13 @@ if ! ssh-copy-id -i "$KEY_PATH.pub" "$SERVER_USER@$SERVER_IP"; then
   exit 1
 fi
 
+if [ -n "$MYHOME_MENU" ]; then
+  # The menu sets up the server itself right after this
+  exit
+fi
+
 echo "Done. Now set up the server"
-echo "  \"npm run infra:install\""
+echo "  \"npm run menu\", then \"Install homelab\""
 echo
 
 echo "Then check the connection with:"

@@ -18,6 +18,7 @@ on:
       - src/**
       - e2e/**
       - scripts/e2e.sh
+      - scripts/ssh/setup_client.sh
       - scripts/vm-menu.sh
       - scripts/vm-start.sh
       - package.json

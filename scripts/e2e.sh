@@ -12,7 +12,7 @@ set -e
 VM=myhome-e2e
 
 cd "$(dirname "$0")/.."
-[ $# -gt 0 ] || set -- server project menu
+[ $# -gt 0 ] || set -- first-run server project menu
 
 delete_vm() {
   # A second Ctrl+C can't interrupt it
