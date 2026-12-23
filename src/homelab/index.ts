@@ -5,12 +5,16 @@ import { initConfig } from '@config';
 import type { Project } from '@manifest/manifest.interface';
 import { deleteProject, getProjectName, getUninstallDisabledReason, installProject, uninstallProject } from '@project';
 import { getSudoPassword, readProjects, runPlaybook } from '@server';
+import { connectToServer } from '@setup';
 
 const HOMELAB_PLAYBOOK = process.env.MYHOME_HOMELAB_PLAYBOOK || 'site.yaml';
 const SERVER_ROLES = process.env.MYHOME_SERVER_ROLES || 'base,ssh,github';
 
 export async function installHomelab(): Promise<void> {
     if (!(await confirm({ message: `Set up the server "${initConfig().sshHost}"?`, default: false }))) {
+        return;
+    }
+    if (!(await connectToServer())) {
         return;
     }
     if (!(await runPlaybook([HOMELAB_PLAYBOOK, '--tags', SERVER_ROLES], await getSudoPassword()))) {

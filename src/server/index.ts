@@ -39,6 +39,15 @@ function runSsh(command: string, input = ''): SshResult {
     return { status, stdout, stderr };
 }
 
+export function getConnectionError(): string | undefined {
+    try {
+        runSsh('true');
+        return undefined;
+    } catch (error) {
+        return (error as Error).message;
+    }
+}
+
 function readSsh(command: string, input?: string): string {
     const { status, stdout, stderr } = runSsh(command, input);
     if (status !== 0) {
@@ -128,7 +137,7 @@ export function runInteractive(folder: string, script: string): Promise<boolean>
     return runInTerminal('ssh', ['-t', '-o', 'ConnectTimeout=10', initConfig().sshHost, `bash -c ${quote(command)}`]);
 }
 
-async function runInTerminal(command: string, args: Array<string>, env = process.env): Promise<boolean> {
+export async function runInTerminal(command: string, args: Array<string>, env = process.env): Promise<boolean> {
     // Ctrl+C stops the command, not the menu
     const ignoreSignal = () => {};
     process.on('SIGINT', ignoreSignal);

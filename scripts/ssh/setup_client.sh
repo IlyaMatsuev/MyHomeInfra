@@ -33,7 +33,8 @@ if [ $# -eq 0 ]; then
   SERVER_IP="$(read_config ssh.server_ip)"
   SERVER_USER="$(read_config ssh.server_user)"
   PUBLIC_PORT="$(read_config ssh.public_port)"
-  DOMAIN="${DOMAIN:-$(read_config dns.domain)}"
+  # Unlike the others, it can be empty
+  DOMAIN="${DOMAIN:-$(yq '.dns.domain // ""' "$HOMELAB_CONFIG")}"
 else
   ALIAS="$1"
   SERVER_IP="$2"
@@ -97,6 +98,11 @@ if ! ssh-copy-id -i "$KEY_PATH.pub" "$SERVER_USER@$SERVER_IP"; then
   echo "Error: could not copy the key. If password authentication is already disabled on the server, add the key there manually and run this script:" >&2
   echo "  mkdir -p ~/.ssh && echo '$(cat "$KEY_PATH.pub")' >> ~/.ssh/authorized_keys" >&2
   exit 1
+fi
+
+if [ -n "$MYHOME_MENU" ]; then
+  # The menu sets up the server itself right after this
+  exit
 fi
 
 echo "Done. Now set up the server"

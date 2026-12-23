@@ -1,26 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import type { Config, ConfigFile } from './config.interface.ts';
 
-const CONFIG_PATH = process.env.MYHOME_CONFIG_PATH || 'group_vars/homelab/config.yaml';
+export const CONFIG_PATH = process.env.MYHOME_CONFIG_PATH || 'group_vars/homelab/config.yaml';
 export const CONFIG_ARGS = ['-e', `@${CONFIG_PATH}`];
 
 let config: Config | undefined;
 
 export function initConfig(): Config {
-    config ??= readConfig();
+    config ??= toConfig(readAnsibleVariables());
     return config;
 }
 
-function readConfig(): Config {
-    if (!existsSync(CONFIG_PATH)) {
-        throw new Error(`There is no ${CONFIG_PATH} yet. Run "npm run setup" and fill in your values first`);
-    }
-    return toConfig(readAnsibleVariables());
-}
-
 function readAnsibleVariables(): ConfigFile {
-    const message = '{{ {"ssh": ssh | default({}), "projects": projects | default({})} }}';
+    const message = '{{ {"ssh": ssh | default({}), "dns": dns | default({}), "projects": projects | default({})} }}';
     const args = ['homelab', '-m', 'debug', '-a', JSON.stringify({ msg: message }), ...CONFIG_ARGS, '-e', 'ansible_host=localhost'];
     const { stdout, stderr, error } = spawnSync('ansible', args, {
         encoding: 'utf8',
@@ -32,9 +24,6 @@ function readAnsibleVariables(): ConfigFile {
         },
     });
     if (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            throw new Error('Ansible is not installed, see README.md');
-        }
         throw error;
     }
 
@@ -54,9 +43,9 @@ function readAnsibleVariables(): ConfigFile {
     return result.msg as ConfigFile;
 }
 
-export function toConfig({ ssh, projects }: ConfigFile): Config {
+export function toConfig({ ssh, dns, projects }: ConfigFile): Config {
     if (!ssh?.alias || !projects?.dir || !projects.repos?.length) {
         throw new Error('config.yaml needs "ssh.alias", "projects.dir" and "projects.repos"');
     }
-    return { sshHost: ssh.alias, projects: { dir: projects.dir, repos: projects.repos } };
+    return { sshHost: ssh.alias, ssh, domain: dns?.domain, projects: { dir: projects.dir, repos: projects.repos } };
 }

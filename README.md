@@ -8,56 +8,37 @@ This configuration was done with an assumption that you run [Debian](https://www
 
 ## 🛠️ Setup (client machine)
 
-The entire configuration process of your homelab server will be run from another machine in the same local network. You will need to install the Ansible CLI:
-
-```shell
-# For macOS
-brew install ansible
-```
-
-Install "yq" for reading yaml files from the scripts:
-
-```shell
-# For macOS
-brew install yq
-```
-
-Install the dependencies:
+The entire configuration process of your homelab server will be run from another machine in the same local network:
 
 ```shell
 npm install
-```
-
-Copy the config file and fill in your details (ssh, dns, git, projects):
-
-```shell
-npm run setup
-# Then fill in your values in group_vars/homelab/config.yaml
-```
-
-Configure SSH connection to the home server:
-
-```shell
-npm run ssh:setup:client
-
-# Verify the connection works
-npm run ssh:verify <alias>
-```
-
-Start the home server setup:
-
-```shell
-npm run infra:install
-```
-
-On the first run, it prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then clones the projects into `~/projects` and installs them (see below).
-
-### Menu
-
-To install the homelab or manage its services from an interactive menu, run:
-
-```shell
 npm run menu
+```
+
+On the first run, the menu:
+
+1. Offers to install the required packages with [Homebrew](https://brew.sh/). Without it, [install Ansible](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html) yourself and run the menu again. On Windows, use WSL
+2. Asks for the server's details and saves them to `group_vars/homelab/config.yaml`. Change the projects and the git user there
+3. Offers to set up the SSH access when "Install homelab" can't connect to the server
+
+"Install homelab" prints the server's GitHub SSH key and waits until you add it at https://github.com/settings/ssh/new, then installs the services you pick into `~/projects` (see below).
+
+Run the menu again whenever you want to install, uninstall or configure the services.
+
+### Without the menu
+
+The same can be done step by step. It also requires "yq" to read the config from the scripts (`brew install ansible yq` on macOS):
+
+```shell
+# Creates group_vars/homelab/config.yaml, fill in your values there
+npm run setup
+
+# Configures the SSH connection to the home server and verifies it
+npm run ssh:setup:client
+npm run ssh:verify <alias>
+
+# Sets up the server and installs all projects
+npm run infra:install
 ```
 
 ### Migration
