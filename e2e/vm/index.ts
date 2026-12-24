@@ -56,7 +56,7 @@ export function uploadDemoProject(): void {
     run('git', ['-C', project, 'add', '.']);
     run('git', ['-C', project, ...GIT_SETTINGS, 'commit', '-qm', 'demo']);
 
-    runOnVmAsRoot('rm -rf --one-file-system ~/projects ~/demo-* /etc/demo-root-file');
+    runOnVmAsRoot('rm -rf --one-file-system ~/projects/demo-project ~/demo-* /etc/demo-root-file');
     run('scp', ['-q', '-r', '-F', SSH_CONFIG_PATH, project, `${VM_HOST}:`]);
     rmSync(temporaryFolder, { recursive: true });
 }

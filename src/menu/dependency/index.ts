@@ -3,6 +3,7 @@ import type { Dependency } from '@manifest/manifest.interface';
 import { confirmUninstall, getUninstallDisabledReason, installDependency, runScripts } from '@project';
 import { readProject } from '@server';
 import { showMenu } from '@menu';
+import { getCustomScriptItems } from '@menu/script';
 import { showSettingsMenu } from '@menu/setting';
 
 export function showDependenciesMenu(folder: string): Promise<void> {
@@ -43,6 +44,7 @@ function showDependencyMenu(folder: string, name: string): Promise<void> {
                     run: () => confirmUninstall([dependency], () => runScripts(dependency, 'uninstall')),
                     disabled: getUninstallDisabledReason([dependency]),
                 },
+                ...getCustomScriptItems(dependency),
             ],
         };
     });

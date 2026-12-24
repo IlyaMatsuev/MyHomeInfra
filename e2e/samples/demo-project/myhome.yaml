@@ -6,6 +6,11 @@ scripts:
   uninstall: bash ./scripts/uninstall.sh
   uninstall_root: bash ./scripts/uninstall_root.sh
   after_install: bash ./scripts/after_install.sh
+  custom:
+    - description: Save the greeting
+      run: echo "$GREETING from $PWD" > ~/demo-custom && echo "Saved with Node $(node --version)"
+    - description: Fail on purpose
+      run: echo "The custom failure" >&2; exit 3
 
 settings:
   files:
@@ -54,8 +59,11 @@ dependencies:
       install: touch ~/demo-dependency
       uninstall: rm -f ~/demo-dependency
       after_uninstall: test ! -e fail-after-uninstall
+      custom:
+        - description: Greet the dependency
+          run: echo "$GREETING, $(ls ~/demo-dependency)"
   - name: demo-interactive
     title: Interactive dependency
     scripts:
-      after_install: touch ~/demo-interactive
+      after_install: echo "$GREETING" > ~/demo-interactive
       uninstall: rm -f ~/demo-interactive

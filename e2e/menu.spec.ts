@@ -11,6 +11,7 @@ const SECRET = 'demo-secret-token';
 const YAML_SECRET = 'demo-yaml-secret';
 const PROJECT_PATH = '~/projects/demo-project';
 const INTERACTIVE_FILE = '~/demo-interactive';
+const CUSTOM_FILE = '~/demo-custom';
 const UNINSTALL_DISABLED = '- Uninstall (not installed)';
 const SETTINGS = 'Demo project > Settings';
 const BACKSPACE = '\u007F';
@@ -51,7 +52,7 @@ test('installs the homelab', async () => {
     );
     assert.equal(runOnVm(`cat ${PROJECT_PATH}/configs/config.yaml`), INSTALLED_YAML);
     assert.equal(runOnVm(`cat ${PROJECT_PATH}/dependency/.env`), "# Not the same as in the project's .env\nDEMO_NAME=dependency");
-    assert.ok(existsOnVm(INTERACTIVE_FILE));
+    assert.equal(runOnVm(`cat ${INTERACTIVE_FILE}`), 'hello');
 });
 
 test('shows the settings without the secrets', async () => {
@@ -128,6 +129,35 @@ test('shows only the errors of a failed installation', async () => {
     assert.doesNotMatch(menu.readOutput(), /TASK \[|PLAY RECAP/);
 });
 
+test('runs the custom scripts only when they are picked', async () => {
+    const readFlags = () => runOnVm(`git -C ${PROJECT_PATH} config --get-regexp '^myhome\\.'`);
+    const flags = readFlags();
+    assert.ok(!existsOnVm(CUSTOM_FILE));
+
+    await pick('MyHome', 'Services');
+    await pick('Services', 'Demo project');
+    await pick('Demo project', 'Save the greeting');
+    await menu.waitFor('Saved with Node v26.');
+    await menu.waitFor('Demo project: "Save the greeting" is done');
+    assert.equal(runOnVm(`cat ${CUSTOM_FILE}`), 'hello from /home/tester/projects/demo-project');
+
+    await pick('Demo project', 'Fail on purpose');
+    await menu.waitFor('The custom failure');
+    await menu.waitFor('Demo project: "Fail on purpose" failed, see the error above');
+    assert.ok(existsOnVm('~/demo-user-file'), 'The project was rolled back');
+
+    await pick('Demo project', 'Manage dependencies');
+    await pick('Demo project > Dependencies', 'Demo dependency');
+    await pick('Demo dependency', 'Greet the dependency');
+    await menu.waitFor('hello, /home/tester/demo-dependency');
+    await menu.waitFor('Demo dependency: "Greet the dependency" is done');
+    await pick('Demo dependency', 'Back');
+    await pick('Demo project > Dependencies', 'Back');
+    await pick('Demo project', 'Back');
+    await pick('Services', 'Back');
+    assert.equal(readFlags(), flags);
+});
+
 test('uninstalls the dependency after its "after_uninstall" script failed', async () => {
     await pick('MyHome', 'Services');
     await pick('Services', 'Demo project');
@@ -144,6 +174,7 @@ test('uninstalls the dependency after its "after_uninstall" script failed', asyn
     await answer('Uninstall Demo dependency?', 'y');
     await menu.waitFor('Demo dependency is uninstalled');
     await menu.waitFor(UNINSTALL_DISABLED);
+    await menu.waitFor('- Greet the dependency (not installed)');
     menu.send(`Back${ENTER}`);
     await pick('Demo project > Dependencies', 'Back');
     await pick('Demo project', 'Back');
@@ -158,6 +189,7 @@ test('uninstalls the homelab, but only what is still installed', async () => {
     await pick('MyHome', 'Services');
     await pick('Services', 'Demo project');
     await menu.waitFor(UNINSTALL_DISABLED);
+    await menu.waitFor('- Save the greeting (not installed)');
     menu.send(`Back${ENTER}`);
     await pick('Services', 'Back');
 
