@@ -132,9 +132,18 @@ export function runPlaybook(args: Array<string>, sudoPassword?: string): Promise
     return runInTerminal('ansible-playbook', [...CONFIG_ARGS, ...args], env);
 }
 
-export function runInteractive(folder: string, script: string): Promise<boolean> {
-    const command = `cd ${projectPath(folder)} && . ~/.nvm/nvm.sh && { ${script}\n}`;
+export async function runInteractive(folder: string, script: string): Promise<boolean> {
+    const envFile = quote(uploadEnv(folder));
+    const loadEnv = `env=$(cat ${envFile}) && rm -f ${envFile} && eval "$env"`;
+    const command = `${loadEnv} && cd ${projectPath(folder)} && . ~/.nvm/nvm.sh && { ${script}\n}`;
     return runInTerminal('ssh', ['-t', '-o', 'ConnectTimeout=10', initConfig().sshHost, `bash -c ${quote(command)}`]);
+}
+
+// The values can be secrets, and the arguments of a command are visible to every user of both machines
+function uploadEnv(folder: string): string {
+    const env = initConfig().projects.repos.find(repo => repo.folder === folder)?.env ?? {};
+    const variables = Object.entries(env).map(([name, value]) => `export ${name}=${quote(String(value ?? ''))}\n`);
+    return readSsh('file=$(mktemp) && cat > "$file" && echo "$file"', variables.join('')).trim();
 }
 
 export async function runInTerminal(command: string, args: Array<string>, env = process.env): Promise<boolean> {

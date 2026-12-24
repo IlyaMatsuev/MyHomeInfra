@@ -25,6 +25,14 @@ scripts:
   # They read their values from .env and save the answers there. Ask only for what's missing, since they run on every install
   after_install: bash scripts/after_install.sh
   after_uninstall: bash scripts/after_uninstall.sh
+  # Optional: more items for the project in the menu ("npm run menu"), each shown by its "description"
+  # They run only when picked, in a terminal and without sudo, so they can ask for input too
+  # While the project isn't installed, they can't be picked. Without install and uninstall scripts, they always can
+  custom:
+    - description: Restart the worker
+      run: docker compose restart worker
+    - description: Clear the cache
+      run: npm run cache:clear
 
 # Shown and changed in the menu ("npm run menu")
 settings:

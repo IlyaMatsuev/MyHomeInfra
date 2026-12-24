@@ -3,6 +3,8 @@ import * as yaml from 'yaml';
 import { isValidVariableName } from '@env-file';
 import { isValidPath, isYamlFile } from '@yaml-file';
 import type {
+    CustomScript,
+    CustomScriptEntry,
     Dependency,
     DependencyEntry,
     InstallationTarget,
@@ -47,6 +49,11 @@ export function hasAnyScript(project: Project, name: ScriptName): boolean {
     return [project, ...project.dependencies].some(target => hasScript(target, name));
 }
 
+// A target without install and uninstall scripts is never marked as installed
+export function canRunCustomScripts(target: InstallationTarget): boolean {
+    return target.installed || !(hasScript(target, 'install') || hasScript(target, 'uninstall'));
+}
+
 export function getInstalledFlag(dependencyName?: string): string {
     return dependencyName ? `myhome.${dependencyName}.installed` : 'myhome.installed';
 }
@@ -62,7 +69,7 @@ function readTarget(folder: string, name: string, { title, scripts, settings }: 
     return {
         folder,
         title: title ?? name,
-        scripts: scripts ?? {},
+        scripts: { ...scripts, custom: readList(scripts?.custom, 'scripts.custom').map(readCustomScript) },
         ...readSettings(settings),
         installed,
     };
@@ -73,6 +80,18 @@ function readDependency(folder: string, entry: DependencyEntry, gitConfig: strin
         throw new Error('every dependency needs a "name"');
     }
     return { ...readTarget(folder, entry.name, entry, isInstalled(gitConfig, entry.name)), dependencyName: entry.name };
+}
+
+function readCustomScript(entry: CustomScriptEntry): CustomScript {
+    const { description, run } = entry ?? {};
+    if (!isText(description) || !isText(run)) {
+        throw new Error(`every custom script needs a "description" and a "run" command: ${description || run || 'both are missing'}`);
+    }
+    return { description, run };
+}
+
+function isText(value: unknown): value is string {
+    return typeof value === 'string' && Boolean(value.trim());
 }
 
 function readSettings(entry?: SettingsEntry | null): Pick<InstallationTarget, 'files' | 'settings'> {

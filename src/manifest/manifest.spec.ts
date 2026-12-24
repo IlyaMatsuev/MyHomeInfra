@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasAnyScript, describeProject, hasScript } from './index.ts';
+import { canRunCustomScripts, hasAnyScript, describeProject, hasScript } from './index.ts';
 
 test('uses the title and the scripts from the manifest', () => {
     const project = describeProject('my-hub', 'ready', 'title: Hub\nscripts:\n  install_root: true\n');
@@ -148,4 +148,65 @@ test("refuses files outside the project's folder", () => {
         const manifest = JSON.stringify({ dependencies: [{ name: 'a', settings: { files: [file] } }] });
         assert.equal(describeProject('media', 'ready', manifest).state, 'invalid', file);
     }
+});
+
+test('reads the custom scripts of the project and its dependencies', () => {
+    const manifest = `scripts:
+  install: 'true'
+  custom:
+    - { description: Start the watcher, run: npm run watcher }
+    - { description: Update once, run: npm run update }
+dependencies:
+  - name: redis
+    scripts:
+      custom: [{ description: Flush, run: redis-cli flushall }]
+  - { name: radarr, scripts: { custom: } }
+  - name: sonarr
+`;
+    const project = describeProject('media', 'ready', manifest);
+    assert.equal(project.error, undefined);
+    assert.deepEqual(
+        [project, ...project.dependencies].map(({ scripts }) => scripts.custom),
+        [
+            [
+                { description: 'Start the watcher', run: 'npm run watcher' },
+                { description: 'Update once', run: 'npm run update' },
+            ],
+            [{ description: 'Flush', run: 'redis-cli flushall' }],
+            [],
+            [],
+        ],
+    );
+    assert.equal(hasScript(project, 'install'), true);
+});
+
+test('refuses broken custom scripts', () => {
+    const missing = /every custom script needs a "description" and a "run"/;
+    for (const [custom, message] of [
+        ['{ description: Update, run: npm run update }', /"scripts.custom" has to be a list/],
+        ['npm run update', /"scripts.custom" has to be a list/],
+        ['[{ run: npm run update }]', missing],
+        ['[{ description: Update }]', /every custom script needs .*: Update$/],
+        ["[{ description: '', run: npm run update }]", missing],
+        ["[{ description: Update, run: ' ' }]", missing],
+        ['[{ description: Update, run: [npm run update] }]', missing],
+        ['[npm run update]', missing],
+        ['[null]', missing],
+    ] as const) {
+        for (const manifest of [`scripts: { custom: ${custom} }`, `dependencies: [{ name: a, scripts: { custom: ${custom} } }]`]) {
+            const { state, error = '' } = describeProject('media', 'ready', manifest);
+            assert.equal(state, 'invalid', manifest);
+            assert.match(error, message, manifest);
+        }
+    }
+});
+
+test('runs custom scripts only when nothing is left to install', () => {
+    const canRun = (scripts: string, installed: boolean) =>
+        canRunCustomScripts(describeProject('media', 'ready', `scripts: { ${scripts} }`, `myhome.installed ${installed}`));
+
+    assert.equal(canRun('install: a', false), false);
+    assert.equal(canRun('uninstall_root: a', false), false);
+    assert.equal(canRun('install: a', true), true);
+    assert.equal(canRun('after_install: a', false), true);
 });

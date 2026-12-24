@@ -3,6 +3,7 @@ import { readProject, readProjects } from '@server';
 import { showDependenciesMenu } from '@menu/dependency';
 import { showMenu } from '@menu';
 import type { MenuItem } from '@menu/menu.interface';
+import { getCustomScriptItems } from '@menu/script';
 import { showSettingsMenu } from '@menu/setting';
 
 export function showProjectsMenu(): Promise<void> {
@@ -32,6 +33,7 @@ function showProjectMenu(folder: string): Promise<void> {
                 run: () => confirmUninstall(targets, () => uninstallProject(project)),
                 disabled: getUninstallDisabledReason(targets),
             },
+            ...getCustomScriptItems(project),
         ];
         if (project.settings.length) {
             items.unshift({

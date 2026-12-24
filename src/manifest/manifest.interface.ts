@@ -1,6 +1,15 @@
 export type ScriptName = 'install' | 'uninstall';
 
-export type Scripts = Partial<Record<ScriptName | `${ScriptName}_root` | `after_${ScriptName}`, string>>;
+type LifecycleScripts = Partial<Record<ScriptName | `${ScriptName}_root` | `after_${ScriptName}`, string>>;
+
+export interface CustomScript {
+    description: string;
+    run: string;
+}
+
+export interface Scripts extends LifecycleScripts {
+    custom: Array<CustomScript>;
+}
 
 export interface SettingOption {
     label: string;
@@ -61,9 +70,15 @@ export interface SettingsEntry {
     vars?: Array<SettingEntry>;
 }
 
+export type CustomScriptEntry = Partial<CustomScript> | null;
+
+export interface ScriptsEntry extends LifecycleScripts {
+    custom?: Array<CustomScriptEntry> | null;
+}
+
 export interface TargetEntry {
     title?: string;
-    scripts?: Scripts;
+    scripts?: ScriptsEntry | null;
     settings?: SettingsEntry;
 }
 

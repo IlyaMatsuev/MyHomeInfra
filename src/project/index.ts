@@ -1,7 +1,7 @@
 import { confirm } from '@inquirer/prompts';
 import { printMessage } from '@common';
 import { hasAnyScript, hasScript } from '@manifest';
-import type { InstallationTarget, Project, ProjectState, ScriptName } from '@manifest/manifest.interface';
+import type { CustomScript, InstallationTarget, Project, ProjectState, ScriptName } from '@manifest/manifest.interface';
 import { getSudoPassword, markInstalled, readProject, runInteractive, runPlaybook } from '@server';
 import { prepareSettings } from '@setting';
 
@@ -61,6 +61,12 @@ export async function runScripts(target: InstallationTarget, action: ScriptName)
     }
     printMessage(`${target.title} is ${action}ed`);
     return true;
+}
+
+export async function runCustomScript({ folder, title }: InstallationTarget, { description, run }: CustomScript): Promise<boolean> {
+    const succeeded = await runInteractive(folder, run);
+    printMessage(`${title}: "${description}" ${succeeded ? 'is done' : 'failed, see the error above'}`);
+    return succeeded;
 }
 
 export async function installDependency(dependency: InstallationTarget): Promise<boolean> {

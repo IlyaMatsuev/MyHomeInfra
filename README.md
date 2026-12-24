@@ -49,6 +49,7 @@ Check its structure in [this example](myhome.example.yaml).
 
 - The commands run from the project's folder. `_root` scripts are run with sudo
 - The project's `env` values from the config are passed to the scripts as env variables
+- `scripts.custom` are the project's own commands. Each is an item in the menu, shown by its `description`, and its `run` command only runs when you pick it. If it fails, the error is shown and nothing is rolled back. Dependencies can have them too
 - If an `install` command fails, the project's `uninstall` commands are run to roll it back, then the setup stops
 - What's installed is saved in the project's `.git/config` on the server, so the menu only uninstalls what is installed. Projects downloaded before this was added count as installed until their next install or uninstall
 - `title`, `settings` and `dependencies` describe the project, its settings and the apps it needs
@@ -56,7 +57,7 @@ Check its structure in [this example](myhome.example.yaml).
 - `settings.vars` are the settings shown in the menu, which changes only the picked value in the file. The missing `required` ones are asked during the installation. The `env` values from the config fill only the ones from env files
 - A setting with `options` is picked from them instead of typed. Values that are already in the file or in the config are kept, even if they aren't among the options
 - Adding a missing value or changing a list reformats the YAML file: its indentation and empty lines can change, and commented-out samples inside that list are lost. The other values and comments stay
-- The commands (except `after_` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
+- The commands (except `after_` and `custom` ones) must not ask for input, must exit with an error when they fail and must be safe to run again
 
 With this, you can adjust your homelab infra based only on the projects that you actually need.
 
